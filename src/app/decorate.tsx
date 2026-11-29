@@ -21,6 +21,7 @@ import { showToast } from '@/components/Toast';
 import { Chip, IconButton } from '@/components/ui';
 import { CATEGORY_LABELS, getItem, SHOP_ITEMS, type ItemCategory, type ShopItem } from '@/data/items';
 import { feedback } from '@/lib/feedback';
+import { playSound } from '@/lib/sound';
 import { mochiReact } from '@/store/mochiBus';
 import { useLevel } from '@/store/selectors';
 import type { PlacedItem } from '@/store/types';
@@ -58,13 +59,16 @@ export default function Decorate() {
         .filter((x): x is { item: ShopItem; free: number } => !!x.item && x.free > 0),
     [inventory, placed],
   );
+  const wishId = useGameStore((s) => s.wish?.itemId);
   const shopList = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = SHOP_ITEMS.filter((i) => (category === 'all' || i.category === category) && (!q || i.name.toLowerCase().includes(q)));
     if (sort === 'cheapest') return [...list].sort((a, b) => a.price - b.price);
     if (sort === 'priciest') return [...list].sort((a, b) => b.price - a.price);
-    return [...list].sort((a, b) => (b.added ?? 1) - (a.added ?? 1));
-  }, [category, query, sort]);
+    const sorted = [...list].sort((a, b) => (b.added ?? 1) - (a.added ?? 1));
+    // Mochi's wish always first
+    return sorted.sort((a, b) => Number(b.id === wishId) - Number(a.id === wishId));
+  }, [category, query, sort, wishId]);
   const selectedItem = placed.find((p) => p.uid === selected);
 
   const buy = (item: ShopItem) => {
@@ -74,9 +78,15 @@ export default function Decorate() {
       return;
     }
     feedback.success();
-    mochiReact('surprised');
     setSelected(res.uid);
-    showToast(`${item.name}'s down. Drag it wherever feels right.`);
+    if (res.grantedWish) {
+      mochiReact('excited');
+      playSound('levelup');
+      showToast(`A ${item.name.toLowerCase()}! That was my wish! I'm going to cry. Happy tears.`);
+    } else {
+      mochiReact('surprised');
+      showToast(`${item.name}'s down. Drag it wherever feels right.`);
+    }
   };
 
   return (
@@ -171,6 +181,13 @@ export default function Decorate() {
                     }}
                     accessibilityLabel={`${item.name}, ${item.price} oranges`}
                   >
+                    {item.id === wishId && (
+                      <View style={styles.wish}>
+                        <AppText variant="caption" color={colors.white} style={{ fontSize: 10, lineHeight: 13 }}>
+                          Mochi's wish
+                        </AppText>
+                      </View>
+                    )}
                     <ItemArt id={item.variants ? `${item.id}@${item.variants[0]}` : item.id} size={56} />
                     <AppText variant="caption" numberOfLines={1} style={{ maxWidth: '100%' }}>
                       {item.name}
@@ -346,6 +363,7 @@ const styles = StyleSheet.create({
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.creamMid },
+  wish: { position: 'absolute', top: -7, alignSelf: 'center', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: '#E8587A', zIndex: 2 },
   swatches: { flexDirection: 'row', gap: 12, justifyContent: 'center' },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.border },
   swatchOn: { borderColor: colors.text, borderWidth: 3, transform: [{ scale: 1.12 }] },

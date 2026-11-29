@@ -23,6 +23,9 @@ import { addDays, todayKey } from '@/lib/dates';
 import { buildLineCtx, mochiSay, petLine } from '@/lib/mochiLines';
 import { ActionSheet } from '@/components/ActionSheet';
 import { diaryFor } from '@/data/diary';
+import { islandEvent } from '@/data/events';
+import { getItem } from '@/data/items';
+import { useToday } from '@/store/clock';
 import { getFriend } from '@/data/friends';
 import { QUESTIONS, questionFor } from '@/data/questions';
 import { feedback } from '@/lib/feedback';
@@ -62,6 +65,9 @@ export default function IslandHome() {
   const time = timeOfDay();
 
   const friendIds = useMemo(() => Object.keys(friends), [friends]);
+  const dayKey = useToday();
+  const startedDay = useGameStore((s) => s.startedDay);
+  const event = useMemo(() => islandEvent(dayKey, startedDay), [dayKey, startedDay]);
   const capyNameShort = useGameStore((s) => s.capyName);
   const night = time !== 'day';
   const answeredToday = answers.some((a) => a.day === todayKey());
@@ -142,14 +148,17 @@ export default function IslandHome() {
         petToday: s.lastPetDay === todayKey(),
         unreadMail: s.mail.filter((m) => !m.opened).length,
         callback: ripeCallback(s.answers),
+        wish: s.wish ? getItem(s.wish.itemId)?.name : undefined,
+        eventLine: event && !s.recentLines.includes(`event-${event.id}`) ? { id: event.id, text: event.line } : undefined,
       });
       const picked = mochiSay(ctx, s.recentLines);
       s.rememberLine(picked.id);
       if (picked.id.startsWith('freeze')) s.clearFreezeNotice();
       if (picked.id === 'callback' && ctx.callback) s.markCalledBack(ctx.callback.qid);
+      if (picked.id === 'event' && event) s.rememberLine(`event-${event.id}`);
       return picked.text;
     },
-    [today, streaks],
+    [today, streaks, event],
   );
 
   useFocusEffect(
@@ -157,6 +166,7 @@ export default function IslandHome() {
       const s = useGameStore.getState();
       const away = s.markSeen();
       s.deliverMail(); // a postcard arrives the morning after any day you did something
+      s.refreshWish();
       if (away > 0) awayRef.current = away;
       const firstHelloToday = s.greetedDay !== todayKey();
       if (firstHelloToday) s.markGreeted();
@@ -185,7 +195,7 @@ export default function IslandHome() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
       <View style={{ width, height: islandH }}>
-        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={onPet} tally={activeDays} mailbox={mail.length === 0 ? 'none' : unread > 0 ? 'unread' : 'empty'} onMailbox={() => router.push(unread > 0 ? '/postcard' : '/journey')}>
+        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} event={event?.decor} onMochiPet={onPet} tally={activeDays} mailbox={mail.length === 0 ? 'none' : unread > 0 ? 'unread' : 'empty'} onMailbox={() => router.push(unread > 0 ? '/postcard' : '/journey')}>
           {line && <SpeechBubble text={line} left={width * 0.66} top={islandH * 0.27} maxWidth={width * 0.32} />}
         </IslandScene>
         <View style={[styles.topBar, { top: insets.top }]}>

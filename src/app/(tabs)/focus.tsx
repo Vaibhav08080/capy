@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 8, marginTop: space.sm },
   halo: { width: 176, height: 176, borderRadius: 88, backgroundColor: colors.creamMid, alignItems: 'center', justifyContent: 'center' },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg, marginTop: space.lg },
-  minutes: { fontFamily: fonts.black, fontSize: 56, lineHeight: 64, color: colors.text, fontVariant: ['tabular-nums'] },
+  minutes: { fontFamily: fonts.roundBold, fontSize: 58, lineHeight: 64, color: colors.text, fontVariant: ['tabular-nums'] },
   presets: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: space.md },
   input: { height: 52, borderRadius: radius.full, backgroundColor: colors.cream, paddingHorizontal: 18, fontFamily: fonts.semibold, fontSize: 15, color: colors.text, marginTop: space.lg },
   options: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },

@@ -31,10 +31,12 @@ import { feedback } from '@/lib/feedback';
 import { playSound } from '@/lib/sound';
 import { useMochiBus, type Reaction } from '@/store/mochiBus';
 import { FURS, MochiArt, MochiEyes, OrangeHat, type Accessory, type Eyes, type FurColors, type Mouth } from './MochiArt';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+
 import { Particles, type ParticleKind } from './Particles';
 
 export type Mood = 'neutral' | 'happy' | 'sleepy' | 'asleep' | 'cozy' | 'curious' | 'thinking' | 'proud' | 'sad';
-type Act = 'yawn' | 'lookAround' | 'hum' | 'bubbles' | 'balance' | 'oops' | 'oopsShy' | 'sink';
+type Act = 'yawn' | 'lookAround' | 'hum' | 'bubbles' | 'balance' | 'oops' | 'oopsShy' | 'sink' | 'bird';
 type Face = { eyes: Eyes; mouth: Mouth; brows?: 'none' | 'worried' | 'up'; blush?: number };
 
 const MOOD_FACE: Record<Mood, Face> = {
@@ -67,6 +69,7 @@ const ACT_FACE: Record<Act, Face> = {
   oops: { eyes: 'wide', mouth: 'o', brows: 'up' },
   oopsShy: { eyes: 'happy', mouth: 'grin', blush: 1 },
   sink: { eyes: 'closed', mouth: 'o', blush: 0.6 },
+  bird: { eyes: 'look', mouth: 'smile', blush: 0.7 },
 };
 
 const REACTION_PARTICLES: Partial<Record<Reaction, ParticleKind>> = { happy: 'sparkle', excited: 'sparkle', loved: 'heart', proud: 'sparkle' };
@@ -126,6 +129,7 @@ export const Mochi = memo(function Mochi({
   const orangeBob = useSharedValue(0);
   const orangeTilt = useSharedValue(0);
   const orangeFall = useSharedValue(0);
+  const bird = useSharedValue(0); // 0 away · 1 sitting on Pip · 2 flown off
   // eyes run on the UI thread: blinking/looking never re-renders the SVG
   const blink = useSharedValue(1);
   const gazeX = useSharedValue(0);
@@ -242,6 +246,14 @@ export const Mochi = memo(function Mochi({
         tilt.value = withSequence(withTiming(4, { duration: 400, easing: sine }), withTiming(-4, { duration: 500, easing: sine }), withSpring(0, SOFT));
         later(() => setAct(null), 1700);
         break;
+      case 'bird':
+        // a little bird lands on Pip, sits a moment, then flies off
+        bird.value = 0;
+        bird.value = withSequence(withTiming(1, { duration: 1100, easing: glide }), withDelay(2600, withTiming(2, { duration: 1000, easing: Easing.in(Easing.quad) })), withTiming(0, { duration: 0 }));
+        setGaze(0.6);
+        later(() => setGaze(0), 1400);
+        later(() => setAct(null), 4800);
+        break;
       default:
         break;
     }
@@ -253,7 +265,7 @@ export const Mochi = memo(function Mochi({
     let t: ReturnType<typeof setTimeout>;
     const loop = () => {
       t = setTimeout(() => {
-        const options: Act[] = mood === 'sleepy' ? ['yawn', 'bubbles'] : soaking ? ['yawn', 'lookAround', 'hum', 'bubbles', 'balance'] : ['yawn', 'lookAround', 'hum', 'balance'];
+        const options: Act[] = mood === 'sleepy' ? ['yawn', 'bubbles'] : soaking ? ['yawn', 'lookAround', 'hum', 'bubbles', 'balance', 'bird'] : ['yawn', 'lookAround', 'hum', 'balance'];
         doAct(options[Math.floor(Math.random() * options.length)]);
         loop();
       }, 13000 + Math.random() * 9000);
@@ -336,6 +348,20 @@ export const Mochi = memo(function Mochi({
     };
   });
 
+  const birdSize = size * 0.16;
+  const birdStyle = useAnimatedStyle(() => {
+    const b = bird.value;
+    const flyIn = Math.min(1, b);
+    const flyOut = Math.max(0, b - 1);
+    return {
+      opacity: b > 0.01 && b < 1.99 ? 1 : 0,
+      transform: [
+        { translateX: (1 - flyIn) * size * 0.7 - flyOut * size * 0.9 },
+        { translateY: -(1 - flyIn) * size * 0.35 - flyOut * size * 0.4 + hop.value + sink.value * size * 0.22 - orangeBob.value * 2 },
+        { scaleX: b > 1 ? -1 : 1 },
+      ],
+    };
+  });
   const eyes: Eyes = face.eyes;
   // accessories that sit over the eyes need the eyes drawn inside the main SVG
   const eyesOnTop = !silhouette && accessory !== 'ninja' && accessory !== 'glasses' && accessory !== 'helmet';
@@ -358,6 +384,18 @@ export const Mochi = memo(function Mochi({
       {hasOrange && (
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size / 2 - orangeSize / 2, top: size * 0.215 - orangeSize * 0.92 }, orangeStyle]}>
           <OrangeHat size={orangeSize} />
+        </Animated.View>
+      )}
+      {hasOrange && (
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size / 2 - birdSize / 2, top: size * 0.215 - orangeSize * 0.92 - birdSize * 0.72 }, birdStyle]}>
+          <Svg width={birdSize} height={birdSize} viewBox="0 0 20 20">
+            <Ellipse cx={9} cy={12} rx={6.5} ry={5} fill="#8EC9F0" stroke="#5E3D22" strokeWidth={1.3} />
+            <Circle cx={14} cy={8} r={3.6} fill="#8EC9F0" stroke="#5E3D22" strokeWidth={1.3} />
+            <Path d="M17.2 8 L20 9 L17.2 10 Z" fill="#FFB020" />
+            <Circle cx={14.6} cy={7.4} r={0.8} fill="#2A1E17" />
+            <Path d="M4 11 C6 9 9 9 10 12" fill="none" stroke="#5E3D22" strokeWidth={1.1} />
+            <Path d="M8 17 L8 19 M11 17 L11 19" stroke="#FF9F43" strokeWidth={1.2} />
+          </Svg>
         </Animated.View>
       )}
       {(mood === 'sleepy' || mood === 'asleep') && !reaction && !act && animate && <Particles kind="z" size={size} loop />}

@@ -5,7 +5,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ import { OrangeCounter } from '@/components/OrangeCounter';
 import { PushButton } from '@/components/PushButton';
 import { GOALS, HABIT_TEMPLATES, suggestHabits, type GoalId } from '@/data/habitPresets';
 import { HabitArt } from '@/components/HabitArt';
+import { IslandScene } from '@/components/island/IslandScene';
 import { feedback } from '@/lib/feedback';
 import { mochiReact } from '@/store/mochiBus';
 import type { Habit } from '@/store/types';
@@ -28,6 +29,8 @@ const EVERY_DAY = { type: 'daily' as const, weekdays: [0, 1, 2, 3, 4, 5, 6] };
 
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
+  const { width: screenW } = useWindowDimensions();
+  const islandW = Math.min(screenW - space.margin * 2, 340);
   const hasOnboarded = useGameStore((s) => s.hasOnboarded);
   const [step, setStep] = useState(0);
   const [name, setName] = useState('Mochi');
@@ -74,7 +77,10 @@ export default function Onboarding() {
       {step === 0 && (
         <Animated.View key="s0" entering={FadeIn.duration(400)} style={styles.step}>
           <View style={styles.center}>
-            <Mochi size={220} mood="sad" listen pettable idle />
+            {/* the cold, foggy sandbar where it all starts */}
+            <View style={styles.islandCard}>
+              <IslandScene width={islandW} placed={[]} stage={0} mochiMood="sad" warmth={0} time="day" />
+            </View>
             <AppText variant="display" center>
               Oh! A visitor.
             </AppText>
@@ -204,6 +210,7 @@ export default function Onboarding() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.margin },
+  islandCard: { borderRadius: radius.xl, overflow: 'hidden' },
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   goal: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 56, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.border },
   goalOn: { backgroundColor: '#FFE9CF', borderColor: colors.orange },

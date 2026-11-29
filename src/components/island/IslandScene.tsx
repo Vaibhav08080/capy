@@ -44,7 +44,9 @@ import { mochiLook, mochiReact } from '@/store/mochiBus';
 import type { PlacedItem } from '@/store/types';
 import { clampToIsland, islandScale } from '@/lib/islandGeometry';
 import { Mochi, type Mood } from '../mochi/Mochi';
+import type { EventDecor } from '@/data/events';
 import { ItemArt } from './ItemArt';
+import { AnniversaryBanner, CloudShadows, Crab, Diyas, EveningGlow, Fireflies, Fireworks, Fish, Gull, HoliColours, NightSky, NightTint, Rain, YuzuBath } from './WorldLife';
 
 // ───────── geometry (viewBox 360 x 400) ─────────
 export const ISLAND_ASPECT = 360 / 400;
@@ -59,6 +61,11 @@ const ONSEN_Y = ONSEN.cy / VB_H;
 export const ITEM_SIZE_RATIO = 0.17; // item size as a share of the frame width
 
 export { clampToIsland, islandScale };
+
+/** Seats around the campfire (offsets in 0..1 of the frame). */
+const CAMP_RING: [number, number][] = [
+  [-0.09, 0.01], [0.09, 0.01], [-0.05, 0.06], [0.05, 0.06], [0, 0.08], [-0.12, 0.05], [0.12, 0.05], [0, -0.04],
+];
 
 const FRIEND_SPOTS = [
   { x: 0.25, y: 0.66 },
@@ -89,6 +96,10 @@ type Props = {
   /** 0..1 — today's progress makes the onsen steam more. */
   warmth?: number;
   time?: TimeOfDay;
+  /** A calendar event that changes the island today (Yuzu Day, Diwali…). */
+  event?: EventDecor | null;
+  /** Turn off ambient creatures (e.g. small previews). */
+  ambient?: boolean;
   /** Story stage 0..6 (defaults to the full island). */
   stage?: number;
   hideItems?: boolean;
@@ -112,6 +123,8 @@ export const IslandScene = memo(function IslandScene({
   warmth = 0.5,
   time = 'day',
   stage = 6,
+  event = null,
+  ambient = true,
   hideItems = false,
   interactive = true,
   onMochiPet,
@@ -127,6 +140,8 @@ export const IslandScene = memo(function IslandScene({
   const itemSize = width * ITEM_SIZE_RATIO;
   const warm = stage >= 1;
 
+  const campfire = useMemo(() => placed.find((p) => p.itemId.split('@')[0] === 'campfire'), [placed]);
+  const hammock = useMemo(() => placed.find((p) => p.itemId.split('@')[0] === 'hammock'), [placed]);
   const { behind, front } = useMemo(() => {
     const sorted = hideItems ? [] : [...placed].sort((a, b) => a.y - b.y);
     return { behind: sorted.filter((p) => p.y < ONSEN_Y), front: sorted.filter((p) => p.y >= ONSEN_Y) };
@@ -204,18 +219,43 @@ export const IslandScene = memo(function IslandScene({
       {!hideItems &&
         friendIds.slice(0, FRIEND_SPOTS.length).map((id, i) => {
           const spot = FRIEND_SPOTS[i];
-          return <WanderingFriend key={id} id={id} x={0.5 + (spot.x - 0.5) * s} y={0.54 + (spot.y - 0.54) * s} width={width} height={height} interactive={interactive} />;
+          // decorations get used: someone naps in the hammock, everyone gathers at the campfire after dark
+          if (hammock && i === 0) {
+            return <WanderingFriend key={id} id={id} x={hammock.x} y={hammock.y - 0.035} width={width} height={height} interactive={interactive} napping />;
+          }
+          const ring = campfire && time !== 'day' ? CAMP_RING[(hammock ? i - 1 : i) % CAMP_RING.length] : null;
+          const x = ring ? campfire!.x + ring[0] : 0.5 + (spot.x - 0.5) * s;
+          const y = ring ? campfire!.y + ring[1] : 0.54 + (spot.y - 0.54) * s;
+          return <WanderingFriend key={id} id={id} x={x} y={y} width={width} height={height} interactive={interactive} />;
         })}
 
       {stage >= 4 && <Boat left={300 * k} top={258 * k} size={50 * k} interactive={interactive} />}
 
+      {ambient && stage >= 1 && <Crab left={sx(96, s) * k} top={sy(300, s) * k} k={k} />}
+      {ambient && time === 'day' && <CloudShadows width={width} k={k} />}
+      {event === 'yuzu' && <YuzuBath cx={ONSEN.cx} cy={ONSEN.cy} k={k} />}
+      {event === 'diwali' && <Diyas k={k} scale={s} />}
+      {event === 'holi' && <HoliColours k={k} />}
+      {event === 'anniversary' && <AnniversaryBanner k={k} />}
+
       {stage === 0 && <Fog />}
-      {time !== 'day' && (
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: time === 'night' ? 'rgba(28,36,72,0.36)' : 'rgba(255,150,80,0.12)' }]}
-        />
+      {time === 'evening' && <EveningGlow width={width} height={height} />}
+      {time === 'night' && (
+        <>
+          <NightTint width={width} height={height} />
+          <NightSky width={width} height={height} k={k} />
+          {stage >= 2 && <Fireflies k={k} />}
+        </>
       )}
+      {ambient && time !== 'night' && <Gull width={width} k={k} />}
+      {ambient && (
+        <>
+          <Fish left={30 * k} top={350 * k} k={k} delay={4000} />
+          <Fish left={300 * k} top={340 * k} k={k} delay={11000} />
+        </>
+      )}
+      {event === 'rain' && <Rain width={width} height={height} k={k} />}
+      {event === 'newyear' && time !== 'day' && <Fireworks k={k} />}
       {children}
     </View>
   );
@@ -680,7 +720,7 @@ const PlacedSprite = memo(function PlacedSprite({ item, width, height, size, int
 });
 
 /** A capybara friend pottering around their spot. Tap them and they say hi. */
-const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height, interactive }: { id: string; x: number; y: number; width: number; height: number; interactive: boolean }) {
+const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height, interactive, napping = false }: { id: string; x: number; y: number; width: number; height: number; interactive: boolean; napping?: boolean }) {
   const friend = getFriend(id);
   const reduce = useReducedMotion();
   const walk = useSharedValue(0);
@@ -692,7 +732,7 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
   useEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || napping) return;
     const ms = 5200 + (id.length % 4) * 700;
     walk.value = withRepeat(withSequence(withTiming(1, { duration: ms, easing: sine }), withDelay(2200, withTiming(0, { duration: ms, easing: sine })), withDelay(2200, withTiming(0, { duration: 0 }))), -1, false);
     step.value = withRepeat(withTiming(1, { duration: 620, easing: sine }), -1, true);
@@ -700,7 +740,7 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
       cancelAnimation(walk);
       cancelAnimation(step);
     };
-  }, [walk, step, reduce, id]);
+  }, [walk, step, reduce, id, napping]);
 
   const size = width * 0.15;
   const range = width * 0.06;
@@ -733,7 +773,7 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
         </View>
       )}
       <Pressable disabled={!interactive} onPress={onPress} accessibilityLabel={friend.name}>
-        <Mochi size={size} accessory={friend.accessory} colors={friend.colors} showOrange={false} mood={talking ? 'happy' : 'neutral'} />
+        <Mochi size={size} accessory={friend.accessory} colors={friend.colors} showOrange={false} mood={talking ? 'happy' : napping ? 'asleep' : 'neutral'} />
       </Pressable>
     </Animated.View>
   );

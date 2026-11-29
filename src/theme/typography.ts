@@ -6,6 +6,9 @@ export const fonts = {
   bold: 'NunitoSans_700Bold',
   extrabold: 'NunitoSans_800ExtraBold',
   black: 'NunitoSans_900Black',
+  /** Rounded, friendly display face for big titles (matches the soft, round art). */
+  round: 'Fredoka_600SemiBold',
+  roundBold: 'Fredoka_700Bold',
 } as const;
 
 /**
@@ -13,9 +16,9 @@ export const fonts = {
  * One bold headline per screen; body text stays semibold.
  */
 export const typography = {
-  display: { fontFamily: fonts.black, fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
-  title: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
-  headline: { fontFamily: fonts.extrabold, fontSize: 18, lineHeight: 24 },
+  display: { fontFamily: fonts.roundBold, fontSize: 32, lineHeight: 40 },
+  title: { fontFamily: fonts.round, fontSize: 24, lineHeight: 30 },
+  headline: { fontFamily: fonts.round, fontSize: 19, lineHeight: 25 },
   body: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22 },
   bodySm: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
   label: { fontFamily: fonts.extrabold, fontSize: 14, lineHeight: 18 },

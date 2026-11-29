@@ -255,5 +255,5 @@ const styles = StyleSheet.create({
   end: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
   disc: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: '#D9F3EF' },
   pool: { position: 'absolute', top: 30, alignItems: 'center', transform: [{ scale: 1.18 }] },
-  clock: { position: 'absolute', bottom: 40, fontFamily: fonts.black, fontSize: 44, lineHeight: 52, color: colors.text, fontVariant: ['tabular-nums'] },
+  clock: { position: 'absolute', bottom: 40, fontFamily: fonts.roundBold, fontSize: 46, lineHeight: 54, color: colors.text, fontVariant: ['tabular-nums'] },
 });

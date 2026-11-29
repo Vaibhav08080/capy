@@ -33,6 +33,10 @@ export type LineCtx = {
   lastIntention?: string; // what you focused on most recently (today)
   petToday: boolean;
   unreadMail: number;
+  /** What Mochi is wishing for (a shop item name). */
+  wish?: string;
+  /** Today's island event line (Yuzu Day, Diwali…), said once. */
+  eventLine?: { id: string; text: string };
   /** An answer to one of his questions, ready to be brought up again. */
   callback?: { qid: string; text: string };
 };
@@ -56,6 +60,10 @@ const GROUPS: Group[] = [
     lines: [
       { id: 'freeze1', say: (c) => `You missed ${c.freezeNotice === 1 ? 'yesterday' : `${c.freezeNotice} days`}, so I kept the spring warm for you. That's what saved warm days are for.` },
     ],
+  },
+  {
+    when: (c) => !!c.eventLine,
+    lines: [{ id: 'event', say: (c) => c.eventLine!.text }],
   },
   {
     when: (c) => c.unreadMail > 0,
@@ -177,6 +185,8 @@ const GROUPS: Group[] = [
       { id: 'mu7', say: () => 'Not today\'s problem. That\'s my motto. I have one motto.' },
       { id: 'mu8', say: () => 'The tide brought a sock. Just one. Somewhere out there, someone has one sock.' },
       { id: 'mu9', say: () => 'Balanced Pip all night. Didn\'t drop him once. (I dropped him twice.)' },
+      { id: 'wish1', when: (c) => !!c.wish, say: (c) => `I keep dreaming about a ${c.wish!.toLowerCase()}. No pressure. (A little pressure.)` },
+      { id: 'wish2', when: (c) => !!c.wish, say: (c) => `If a ${c.wish!.toLowerCase()} ever washed up here, I'd cry. Happy tears.` },
       // capybara facts, told as gossip
       { id: 'f1', say: () => 'Fact: capybaras can hold their breath for 5 minutes. I\'ve done 4. Then I got bored.' },
       { id: 'f2', say: () => 'Fact: we\'re the biggest rodents in the world. I prefer "most huggable".' },
@@ -195,7 +205,7 @@ export function mochiSay(c: LineCtx, recent: string[] = []): { id: string; text:
     const ok = g.lines.filter((l) => (l.when ? l.when(c) : true));
     const fresh = ok.filter((l) => !recent.includes(l.id));
     // one-time-ish groups (welcome back, milestones, notes) are skipped once said
-    const isEveryday = g === GROUPS[GROUPS.length - 1] || g.when === cold || g.when === allDone || g.lines[0]?.id === 'mail1' || g.lines[0]?.id === 'callback';
+    const isEveryday = g === GROUPS[GROUPS.length - 1] || g.when === cold || g.when === allDone || g.lines[0]?.id === 'mail1' || g.lines[0]?.id === 'callback' || g.lines[0]?.id === 'event';
     if (fresh.length === 0 && !isEveryday) continue;
     const pool = fresh.length > 0 ? fresh : ok;
     if (pool.length === 0) continue;
@@ -237,6 +247,8 @@ export function buildLineCtx(input: {
   petToday: boolean;
   unreadMail: number;
   callback?: { qid: string; text: string };
+  eventLine?: { id: string; text: string };
+  wish?: string;
 }): LineCtx {
   const yesterday = addDays(input.today, -1);
   const noteSession = [...input.sessions].reverse().find((s) => s.day === yesterday && s.note && s.note.trim());
@@ -261,5 +273,7 @@ export function buildLineCtx(input: {
     petToday: input.petToday,
     unreadMail: input.unreadMail,
     callback: input.callback,
+    eventLine: input.eventLine,
+    wish: input.wish,
   };
 }

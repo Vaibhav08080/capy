@@ -12,9 +12,10 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { clampToIsland } from '@/lib/islandGeometry';
 import { rollNewFriend } from '@/data/friends';
+import { islandEvent } from '@/data/events';
 import { nextPostcard } from '@/data/postcards';
 import { CHAPTERS, nextChapter, type StoryProgress } from '@/data/story';
-import { getItem } from '@/data/items';
+import { SHOP_ITEMS, getItem } from '@/data/items';
 import { addDays, daysBetween, type DayKey, toDayKey, todayKey } from '@/lib/dates';
 import {
   MIN_FRIEND_MINUTES,
@@ -67,6 +68,10 @@ type GameState = {
   diaryClosedDay: DayKey | null;
   /** How many days you'd been away when you first opened the app today. */
   awayToday: number;
+  /** The day you first arrived (for the island anniversary). */
+  startedDay: DayKey | null;
+  /** Mochi's current wish (a shop item) and when he made it. */
+  wish: { itemId: string; day: DayKey } | null;
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -126,6 +131,8 @@ type GameActions = {
   answerQuestion: (qid: string, label: string) => void;
   markCalledBack: (qid: string) => void;
   closeDiary: () => void;
+  /** Mochi picks something from the shop to dream about (a new one each week, or once granted). */
+  refreshWish: () => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -144,7 +151,7 @@ type GameActions = {
   markBackgrounded: (at: number | null) => void;
   addSessionNote: (sessionId: string, note: string) => void;
 
-  buyItem: (itemId: string) => { ok: true; uid: string } | { ok: false; reason: string };
+  buyItem: (itemId: string) => { ok: true; uid: string; grantedWish?: boolean } | { ok: false; reason: string };
   placeItem: (itemId: string) => string | null;
   moveItem: (uid: string, x: number, y: number) => void;
   flipItem: (uid: string) => void;
@@ -174,6 +181,8 @@ const initialState = (): GameState => ({
   answers: [],
   diaryClosedDay: null,
   awayToday: 0,
+  startedDay: null,
+  wish: null,
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -233,6 +242,7 @@ export const useGameStore = create<GameState & GameActions>()(
           capyName: name.trim() || 'Mochi',
           habits: habits.map((h) => ({ ...h, id: makeId(), createdOn: today })),
           lastRollover: today,
+          startedDay: today,
         });
       },
       setCapyName: (name) => set({ capyName: name.trim() || 'Mochi' }),
@@ -266,6 +276,14 @@ export const useGameStore = create<GameState & GameActions>()(
         const s = get();
         const today = todayKey();
         if (s.lastMailDay === today) return null;
+        // festival postcards arrive on the day, whatever you did yesterday
+        const firstDay = s.startedDay ?? Object.keys(s.completions).sort()[0] ?? null;
+        const ev = islandEvent(today, firstDay);
+        if (ev?.postcard && !s.mail.some((m) => m.id === ev.id)) {
+          const mail: Mail = { id: ev.id, from: ev.postcard.from, text: ev.postcard.text, gift: ev.postcard.gift, day: today, opened: false };
+          set({ mail: [...s.mail, mail], lastMailDay: today });
+          return mail;
+        }
         const focusDays = s.sessions.filter((x) => x.completed).map((x) => x.day);
         const active = activeDaySet(s.completions, focusDays, []);
         // something happened after the last postcard, and before today
@@ -301,6 +319,17 @@ export const useGameStore = create<GameState & GameActions>()(
       answerQuestion: (qid, label) => set((s) => ({ answers: [...s.answers, { qid, label, day: todayKey(), calledBack: false }] })),
       markCalledBack: (qid) => set((s) => ({ answers: s.answers.map((a) => (a.qid === qid ? { ...a, calledBack: true } : a)) })),
       closeDiary: () => set({ diaryClosedDay: todayKey() }),
+      refreshWish: () => {
+        const s = get();
+        const today = todayKey();
+        const owned = (id: string) => Object.keys(s.inventory).some((k) => k.split('@')[0] === id);
+        if (s.wish && daysBetween(s.wish.day, today) < 7 && !owned(s.wish.itemId)) return;
+        const level = levelInfo(s.xp).level;
+        const pool = SHOP_ITEMS.filter((i) => i.minLevel <= level && !owned(i.id) && i.price >= 20 && i.price <= Math.max(120, s.oranges + 150));
+        if (!pool.length) return set({ wish: null });
+        const pick = pool[Number(today.replace(/-/g, '')) % pool.length];
+        set({ wish: { itemId: pick.id, day: today } });
+      },
       completeChapter: () => {
         const s = get();
         const chapter = CHAPTERS.find((c) => c.n === s.pendingChapter);
@@ -492,9 +521,10 @@ export const useGameStore = create<GameState & GameActions>()(
         if (!item) return { ok: false, reason: 'Hm. That one floated away.' };
         if (levelInfo(s.xp).level < item.minLevel) return { ok: false, reason: `Washes up at level ${item.minLevel}.` };
         if (s.oranges < item.price) return { ok: false, reason: `${item.price - s.oranges} more oranges. Soon.` };
-        set({ oranges: s.oranges - item.price, inventory: { ...s.inventory, [itemId]: (s.inventory[itemId] ?? 0) + 1 } });
+        const grantsWish = s.wish?.itemId === itemId.split('@')[0];
+        set({ oranges: s.oranges - item.price, inventory: { ...s.inventory, [itemId]: (s.inventory[itemId] ?? 0) + 1 }, ...(grantsWish ? { wish: null } : {}) });
         const uid = get().placeItem(itemId);
-        return { ok: true, uid: uid ?? '' };
+        return { ok: true, uid: uid ?? '', grantedWish: grantsWish };
       },
 
       placeItem: (itemId) => {

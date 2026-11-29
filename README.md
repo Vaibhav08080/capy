@@ -135,3 +135,13 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - **One question a day** (`src/data/questions.ts`): tap answers; Mochi replies, then brings your answer up again 2+ days later.
 - **Tally post**: a wooden post by the palm gets a line for every day you show up.
 - **Story rewritten**: Cold Toes → Still Water → Driftwood (3 different days) → Someone Saw the Steam (first 15-min focus after ch.3 always brings a friend) → A Light for the Nights (7 days, kind branch if you missed days) → The Festival of Small Things (14 days + 3 friends, with a recap of *your* numbers) → epilogue postcard.
+
+## v4 phase 4 — a world with time
+
+- **Island calendar** (`src/data/events.ts`): Yuzu Day (Dec 21–22, yuzu float in the spring), Diwali (diyas), Holi (colours), monsoon rain (some days in Jul–Aug), New Year (fireworks), and your island anniversary. Each has a Mochi line and most bring a postcard.
+- **Sky** (`src/components/island/WorldLife.tsx`): stars + moon + fireflies at night, warm sunset glow in the evening.
+- **Ambient life**: a gull crossing the sky, a crab on the sand, fish jumping, cloud shadows; sometimes a little bird lands on Pip.
+- **Friends use decorations**: they gather around a campfire after dark; one naps in the hammock.
+- **Mochi's wish**: each week he dreams about one shop item ("Mochi's wish" badge, first in the shop). Buying it gets a special reaction.
+- **The island on more screens**: onboarding starts on the foggy sandbar; the reward screen shows Mochi in his spring.
+- Hand-drawn tab icons; rounded Fredoka font for titles and big numbers.

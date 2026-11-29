@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { flyOranges } from '@/components/fx/rewardFx';
-import { Mochi } from '@/components/mochi/Mochi';
+import { MiniOnsen } from '@/components/island/MiniOnsen';
 import { OrangeCounter } from '@/components/OrangeCounter';
 import { PushButton } from '@/components/PushButton';
 import { feedback } from '@/lib/feedback';
@@ -82,7 +82,10 @@ export default function RewardScreen() {
           </Animated.View>
         )}
         <View ref={mochiRef} collapsable={false}>
-          <Mochi size={190} mood="happy" listen pettable />
+          <View style={{ alignItems: 'center', justifyContent: 'center', width: 230, height: 200 }}>
+            <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: '#D9F3EF' }} />
+            <MiniOnsen mood="happy" />
+          </View>
         </View>
         <Animated.View entering={FadeInDown.delay(200)} style={{ alignItems: 'center' }}>
           <AppText style={styles.title}>{reward.minutes} minutes. I didn't move once.</AppText>
@@ -143,7 +146,7 @@ const styles = StyleSheet.create({
   top: { height: 56, alignItems: 'flex-end', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md },
   badge: { backgroundColor: colors.orange, paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.full },
-  title: { fontFamily: fonts.black, fontSize: 30, lineHeight: 38, color: colors.text, textAlign: 'center' },
+  title: { fontFamily: fonts.roundBold, fontSize: 28, lineHeight: 36, color: colors.text, textAlign: 'center' },
   chips: { flexDirection: 'row', gap: space.sm },
   stat: { alignItems: 'center', minWidth: 88, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.cream },
   noteLink: { alignItems: 'center', paddingVertical: 14 },
