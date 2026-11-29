@@ -3,7 +3,7 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -36,12 +36,18 @@ export default function FocusSetup() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: TAB_BAR_SPACE + insets.bottom }]}>
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: TAB_BAR_SPACE + insets.bottom }}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      showsVerticalScrollIndicator={false}
+    >
       <TopBar title="Focus" />
 
       <View style={styles.hero}>
         <View style={styles.halo}>
-          <Mochi size={140} mood="curious" listen />
+          <Mochi size={140} mood="curious" idle pettable />
         </View>
         <AppText variant="bodySm" color={colors.textMuted} center>
           {capyName} will soak quietly while you work.
@@ -60,7 +66,7 @@ export default function FocusSetup() {
           <IconButton icon="plus" label="Five minutes more" bg={colors.creamMid} onPress={() => setMinutes((m) => Math.min(120, m + 5))} />
         </View>
       ) : (
-        <View style={[styles.timeRow, { height: 88 }]}>
+        <View style={[styles.timeRow, { height: 88 + 52 }]}>
           <AppText variant="bodySm" color={colors.textMuted} center>
             Stop whenever you're done.{'\n'}1 orange per minute (up to 2 hours).
           </AppText>
@@ -102,19 +108,17 @@ export default function FocusSetup() {
           <Switch value={strict} onValueChange={setStrict} trackColor={{ false: colors.sandDeep, true: colors.tealDark }} thumbColor={colors.white} />
         </Pressable>
       </View>
-      {strict && (
-        <AppText variant="caption" color={colors.textSoft} style={{ marginTop: 6 }}>
-          Leaving the app for more than 10 seconds ends the session. 1.5× oranges.
-        </AppText>
-      )}
+      <AppText variant="caption" color={colors.textSoft} style={{ marginTop: 6 }}>
+        {strict ? 'Strict: leaving the app for more than 10 seconds ends it. 1.5× oranges.' : 'Sessions of 10+ minutes can bring a visitor to the island.'}
+      </AppText>
 
-      <View style={{ flex: 1 }} />
+      <View style={{ flex: 1, minHeight: space.lg }} />
       {session ? (
         <PushButton label="Back to your session" icon="timer-sand" variant="teal" onPress={() => router.push('/session')} />
       ) : (
         <PushButton label={mode === 'timer' ? `Start · ${minutes} min` : 'Start stopwatch'} icon="play" onPress={start} />
       )}
-    </View>
+    </ScrollView>
   );
 }
 

@@ -10,11 +10,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { clampToIsland } from '@/lib/islandGeometry';
 import { rollNewFriend } from '@/data/friends';
 import { CHAPTERS, nextChapter, type StoryProgress } from '@/data/story';
 import { getItem } from '@/data/items';
 import { addDays, daysBetween, type DayKey, toDayKey, todayKey } from '@/lib/dates';
 import {
+  MIN_FRIEND_MINUTES,
   activeDaySet,
   ALL_DONE_BONUS,
   BACKFILL_DAYS,
@@ -43,6 +45,8 @@ type GameState = {
   /** Story: chapters completed (= island stage) and a chapter waiting to be shown. */
   storyStage: number;
   pendingChapter: number | null;
+  /** Day the last chapter played, so at most one chapter unlocks per day. */
+  lastChapterDay: DayKey | null;
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -86,9 +90,10 @@ type GameActions = {
   setSound: (on: boolean) => void;
   setAmbient: (on: boolean) => void;
   setReminderHour: (hour: number | null) => void;
-  /** Unlock the next chapter if its goal is met. Returns the chapter number unlocked, or null. */
+  /** Unlock the next chapter if its goal is met (max one per day). Returns its number, or null. */
   advanceStory: () => number | null;
-  clearPendingChapter: () => void;
+  /** Called when the cutscene ends: the island grows and the reward is paid. */
+  completeChapter: () => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -103,6 +108,8 @@ type GameActions = {
   resumeSession: () => void;
   finishSession: () => SessionReward | null;
   giveUpSession: () => void;
+  /** Strict mode: remember when the app went to the background (null = back). */
+  markBackgrounded: (at: number | null) => void;
   addSessionNote: (sessionId: string, note: string) => void;
 
   buyItem: (itemId: string) => { ok: true; uid: string } | { ok: false; reason: string };
@@ -124,6 +131,7 @@ const initialState = (): GameState => ({
   reminderHour: null,
   storyStage: 0,
   pendingChapter: null,
+  lastChapterDay: null,
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -150,7 +158,7 @@ const initialState = (): GameState => ({
 export function storyProgress(s: Pick<GameState, 'completions' | 'sessions' | 'inventory' | 'friends' | 'xp'>): StoryProgress {
   return {
     totalChecks: Object.values(s.completions).reduce((n, ids) => n + ids.length, 0),
-    focusDone: s.sessions.filter((x) => x.completed).length,
+    focusDone: s.sessions.filter((x) => x.completed && x.minutes >= MIN_FRIEND_MINUTES).length,
     itemsOwned: Object.values(s.inventory).reduce((n, c) => n + c, 0),
     friends: Object.keys(s.friends).length,
     level: levelInfo(s.xp).level,
@@ -193,12 +201,18 @@ export const useGameStore = create<GameState & GameActions>()(
       advanceStory: () => {
         const s = get();
         const chapter = nextChapter(s.storyStage);
-        if (!chapter || s.pendingChapter !== null) return null;
+        if (!chapter || s.pendingChapter !== null || s.lastChapterDay === todayKey()) return null;
         if (!chapter.unlocked(storyProgress(s))) return null;
-        set({ storyStage: s.storyStage + 1, pendingChapter: chapter.n, oranges: s.oranges + chapter.reward });
+        // the island does NOT grow yet: that's the cutscene's job (see completeChapter)
+        set({ pendingChapter: chapter.n });
         return chapter.n;
       },
-      clearPendingChapter: () => set({ pendingChapter: null }),
+      completeChapter: () => {
+        const s = get();
+        const chapter = CHAPTERS.find((c) => c.n === s.pendingChapter);
+        if (!chapter) return set({ pendingChapter: null });
+        set({ storyStage: chapter.n, pendingChapter: null, lastChapterDay: todayKey(), oranges: s.oranges + chapter.reward });
+      },
       markFirst: (key) => set((s) => ({ firsts: { ...s.firsts, [key]: true } })),
       resetProgress: () => set({ ...initialState() }),
 
@@ -207,11 +221,31 @@ export const useGameStore = create<GameState & GameActions>()(
 
       updateHabit: (id, patch) => set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
 
+      /**
+       * Deleting undoes the checks that could still be unchecked (last BACKFILL_DAYS days),
+       * exactly like unchecking would. Older history stays, so past streaks don't break.
+       */
       deleteHabit: (id) =>
-        set((s) => ({
-          habits: s.habits.filter((h) => h.id !== id),
-          completions: Object.fromEntries(Object.entries(s.completions).map(([d, ids]) => [d, ids.filter((x) => x !== id)])),
-        })),
+        set((s) => {
+          const today = todayKey();
+          const completions = { ...s.completions };
+          const paid = { ...s.paid };
+          const skips = { ...s.skips };
+          let oranges = s.oranges;
+          let xp = s.xp;
+          for (let back = 0; back <= BACKFILL_DAYS; back++) {
+            const day = addDays(today, -back);
+            const ids = completions[day] ?? [];
+            if (ids.includes(id)) {
+              completions[day] = ids.filter((x) => x !== id);
+              oranges -= paid[`${day}|${id}`] ?? 0;
+              xp = Math.max(0, xp - HABIT_REWARD.xp);
+            }
+            delete paid[`${day}|${id}`];
+            if (skips[day]) skips[day] = skips[day].filter((x) => x !== id);
+          }
+          return { habits: s.habits.filter((h) => h.id !== id), completions, paid, skips, oranges: Math.max(0, oranges), xp };
+        }),
 
       toggleHabit: (habitId, day = todayKey()) => {
         const s = get();
@@ -243,7 +277,8 @@ export const useGameStore = create<GameState & GameActions>()(
         const gain = day === today ? HABIT_REWARD.oranges : 0;
         const nextIds = [...ids, habitId];
         const nextCompletions = { ...s.completions, [day]: nextIds };
-        const open = s.habits.filter((h) => isHabitOpen(h, day, nextCompletions));
+        const daySkips = (s.skips[day] ?? []).filter((x) => x !== habitId);
+        const open = s.habits.filter((h) => isHabitOpen(h, day, nextCompletions) && !daySkips.includes(h.id));
         const allDone = day === today && open.length > 0 && open.every((h) => nextIds.includes(h.id));
         const bonus = allDone && !s.bonusDays[day];
         const xp = s.xp + HABIT_REWARD.xp;
@@ -263,7 +298,15 @@ export const useGameStore = create<GameState & GameActions>()(
       toggleSkip: (habitId, day = todayKey()) =>
         set((s) => {
           const list = s.skips[day] ?? [];
-          return { skips: { ...s.skips, [day]: list.includes(habitId) ? list.filter((x) => x !== habitId) : [...list, habitId] } };
+          const nextSkips = list.includes(habitId) ? list.filter((x) => x !== habitId) : [...list, habitId];
+          // skipping the last open habit can complete the day → pay the all-done bonus
+          const done = s.completions[day] ?? [];
+          const open = s.habits.filter((h) => isHabitOpen(h, day, s.completions) && !nextSkips.includes(h.id));
+          const bonus = day === todayKey() && !s.bonusDays[day] && done.length > 0 && open.length > 0 && open.every((h) => done.includes(h.id));
+          return {
+            skips: { ...s.skips, [day]: nextSkips },
+            ...(bonus ? { bonusDays: { ...s.bonusDays, [day]: true }, oranges: s.oranges + ALL_DONE_BONUS } : {}),
+          };
         }),
 
       // ───────────── Focus ─────────────
@@ -277,8 +320,10 @@ export const useGameStore = create<GameState & GameActions>()(
             startedAt: Date.now(),
             pausedAt: null,
             pausedTotalMs: 0,
+            backgroundedAt: null,
           },
         }),
+      markBackgrounded: (at) => set((s) => (s.activeSession ? { activeSession: { ...s.activeSession, backgroundedAt: at } } : s)),
 
       pauseSession: () => set((s) => (s.activeSession && !s.activeSession.pausedAt ? { activeSession: { ...s.activeSession, pausedAt: Date.now() } } : s)),
 
@@ -297,8 +342,10 @@ export const useGameStore = create<GameState & GameActions>()(
         const minutes = Math.max(1, Math.round(seconds / 60));
         const { oranges, xp } = focusReward(minutes, a.strict);
 
-        const guaranteed = s.sessionsSinceFriend + 1 >= FRIEND_PITY;
-        const friend = guaranteed || Math.random() < friendChance(minutes) ? rollNewFriend(Object.keys(s.friends)) : null;
+        // only real focus (10+ min) attracts friends
+        const counts = minutes >= MIN_FRIEND_MINUTES;
+        const guaranteed = counts && s.sessionsSinceFriend + 1 >= FRIEND_PITY;
+        const friend = counts && (guaranteed || Math.random() < friendChance(minutes)) ? rollNewFriend(Object.keys(s.friends)) : null;
 
         const before = levelInfo(s.xp).level;
         const after = levelInfo(s.xp + xp).level;
@@ -318,7 +365,7 @@ export const useGameStore = create<GameState & GameActions>()(
           oranges: s.oranges + oranges,
           xp: s.xp + xp,
           friends: friend ? { ...s.friends, [friend.id]: todayKey() } : s.friends,
-          sessionsSinceFriend: friend ? 0 : s.sessionsSinceFriend + 1,
+          sessionsSinceFriend: friend ? 0 : counts ? s.sessionsSinceFriend + 1 : s.sessionsSinceFriend,
           lastReward: reward,
         });
         return reward;
@@ -360,7 +407,8 @@ export const useGameStore = create<GameState & GameActions>()(
         if (used >= owned) return null;
         const uid = makeId();
         const jitter = () => (Math.random() - 0.5) * 0.16;
-        set({ placed: [...s.placed, { uid, itemId, x: 0.5 + jitter(), y: 0.66 + jitter() * 0.4, flipped: false }] });
+        const spot = clampToIsland(0.5 + jitter(), 0.68 + jitter() * 0.4, s.storyStage);
+        set({ placed: [...s.placed, { uid, itemId, x: spot.x, y: spot.y, flipped: false }] });
         return uid;
       },
 
@@ -388,19 +436,22 @@ export const useGameStore = create<GameState & GameActions>()(
         const focusDays = s.sessions.filter((x) => x.completed).map((x) => x.day);
         const active = activeDaySet(s.completions, focusDays, s.frozenDays);
         let { freezes, frozenDays } = s;
-        if (!active.has(yesterday) && active.has(addDays(yesterday, -1)) && freezes > 0) {
-          freezes -= 1;
-          frozenDays = [...frozenDays, yesterday];
+
+        // Missed days since we last looked (oldest first). If the day before the gap was alive,
+        // cover as many missed days as we have Hot-Spring Days for.
+        const missed: DayKey[] = [];
+        for (let d = yesterday; !active.has(d) && missed.length < 30; d = addDays(d, -1)) missed.unshift(d);
+        const beforeGap = addDays(missed[0] ?? today, -1);
+        if (missed.length > 0 && missed.length <= freezes && active.has(beforeGap)) {
+          freezes -= missed.length;
+          frozenDays = [...frozenDays, ...missed];
         }
-        // every 7 consecutive active days ending yesterday earns a Hot-Spring Day back
+
+        // every 7th day in an unbroken run earns a Hot-Spring Day back (max 3)
+        const alive = new Set([...active, ...frozenDays]);
         let run = 0;
-        let d = yesterday;
-        const withFrozen = new Set([...active, ...frozenDays]);
-        while (withFrozen.has(d) && run < 7) {
-          run++;
-          d = addDays(d, -1);
-        }
-        if (run === 7 && !frozenDays.includes(yesterday)) freezes = Math.min(3, freezes + 1);
+        for (let d = yesterday; alive.has(d); d = addDays(d, -1)) run++;
+        if (run > 0 && run % 7 === 0 && active.has(yesterday)) freezes = Math.min(3, freezes + 1);
         set({ freezes, frozenDays, lastRollover: today });
       },
     }),
@@ -413,20 +464,21 @@ export const useGameStore = create<GameState & GameActions>()(
         const { lastReward: _unused, ...rest } = s;
         return rest as unknown as GameState & GameActions;
       },
+      // Each step upgrades one version; they run in order, so a v1 save goes v1 → v2 → v3.
       migrate: (persisted, version) => {
-        const old = (persisted ?? {}) as Record<string, any>;
-        if (version === 2) {
-          // v3 adds the story: give existing players the chapters they've already earned (silently)
-          const merged = { ...initialState(), ...old } as GameState;
-          const p = storyProgress(merged);
-          let stage = 0;
-          while (CHAPTERS[stage]?.unlocked(p)) stage++;
-          return { ...merged, storyStage: stage };
-        }
-        if (version < 2) {
-          // v1 → v2: keep progress, drop items that no longer exist, rename fields
-          const known = (id: string) => !!getItem(id);
-          return {
+        let save = (persisted ?? {}) as Record<string, any>;
+        if (version < 2) save = v1ToV2(save);
+        if (version < 3) save = v2ToV3(save);
+        return save as GameState;
+      },
+    },
+  ),
+);
+
+/** v1 → v2: keep progress, drop items that no longer exist, rename fields. */
+function v1ToV2(old: Record<string, any>): Record<string, any> {
+  const known = (id: string) => !!getItem(id);
+  return {
             ...initialState(),
             hasOnboarded: !!old.hasOnboarded,
             capyName: old.capyName ?? 'Mochi',
@@ -438,10 +490,14 @@ export const useGameStore = create<GameState & GameActions>()(
             inventory: Object.fromEntries(Object.entries(old.inventory ?? {}).filter(([id]) => known(id))),
             placed: (old.placed ?? []).filter((p: PlacedItem) => known(p.itemId)),
             friends: old.friends ?? {},
-          } as GameState;
-        }
-        return old as GameState;
-      },
-    },
-  ),
-);
+  };
+}
+
+/** v2 → v3 adds the story: existing players silently get the chapters they've already earned. */
+function v2ToV3(old: Record<string, any>): Record<string, any> {
+  const merged = { ...initialState(), ...old } as GameState;
+  const p = storyProgress(merged);
+  let stage = 0;
+  while (CHAPTERS[stage]?.unlocked(p)) stage++;
+  return { ...merged, storyStage: stage };
+}

@@ -1,7 +1,7 @@
 /**
  * Rendered once at the root, above everything: flying oranges + celebration overlay.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withTiming, ZoomIn } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -42,7 +42,7 @@ const SIZE = 26;
 function FlyingOrange({ from, to, delay, last, onLand }: { from: { x: number; y: number }; to: { x: number; y: number }; delay: number; last: boolean; onLand: () => void }) {
   const t = useSharedValue(0);
   // a little random spread so they don't fly in a single file
-  const spread = (Math.random() - 0.5) * 60;
+  const [spread] = useState(() => (Math.random() - 0.5) * 60);
   useEffect(() => {
     t.value = withDelay(
       delay,

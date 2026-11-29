@@ -46,6 +46,8 @@ export function friendChance(minutes: number) {
 }
 /** After this many completed sessions without a friend, one is guaranteed. */
 export const FRIEND_PITY = 8;
+/** Focus shorter than this still pays oranges, but doesn't attract friends or move the story. */
+export const MIN_FRIEND_MINUTES = 10;
 
 // ───────────────────────── Habit schedule ─────────────────────────
 

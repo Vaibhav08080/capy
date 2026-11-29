@@ -18,5 +18,6 @@ export function mochiReact(reaction: Reaction) {
 
 /** -1 = far left, 0 = straight ahead, 1 = far right */
 export function mochiLook(x: number) {
+  if (!Number.isFinite(x)) return; // e.g. web taps without a location
   useMochiBus.setState((s) => ({ look: Math.max(-1, Math.min(1, x)), lookId: s.lookId + 1 }));
 }

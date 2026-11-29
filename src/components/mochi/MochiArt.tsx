@@ -38,6 +38,8 @@ type Props = {
   soaking?: boolean;
   /** Where he's looking: -1 (left) … 1 (right). Moves the pupils. */
   gaze?: number;
+  /** Don't draw the eyes here (the animated <MochiEyes> layer draws them on top). */
+  noEyes?: boolean;
 };
 
 export const MochiArt = memo(function MochiArt({
@@ -50,6 +52,7 @@ export const MochiArt = memo(function MochiArt({
   colors = FURS.mochi,
   soaking = false,
   gaze = 0,
+  noEyes = false,
 }: Props) {
   const c = colors;
   return (
@@ -84,9 +87,11 @@ export const MochiArt = memo(function MochiArt({
       <Ellipse cx={52} cy={94} rx={10} ry={5.5} fill="#F29C97" opacity={blush} />
       <Ellipse cx={148} cy={94} rx={10} ry={5.5} fill="#F29C97" opacity={blush} />
 
-      <G transform={`translate(${gaze * 4} 0)`}>
-        <EyesShape kind={eyes} />
-      </G>
+      {!noEyes && (
+        <G transform={`translate(${gaze * 4} 0)`}>
+          <EyesShape kind={eyes} />
+        </G>
+      )}
       {brows === 'worried' && (
         <G>
           <Path d="M58 54 Q64 51 74 56" fill="none" stroke={LINE} strokeWidth={2.8} strokeLinecap="round" />
@@ -113,6 +118,15 @@ export const MochiArt = memo(function MochiArt({
       )}
 
       <AccessoryShape kind={accessory} />
+    </Svg>
+  );
+});
+
+/** Just the eyes, in the same 200x200 space, so they can blink/glide on the UI thread. */
+export const MochiEyes = memo(function MochiEyes({ size, eyes }: { size: number; eyes: Eyes }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 200 200">
+      <EyesShape kind={eyes} />
     </Svg>
   );
 });

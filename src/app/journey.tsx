@@ -17,7 +17,7 @@ import { showToast } from '@/components/Toast';
 import { Chip, IconButton, ProgressBar, SectionTitle } from '@/components/ui';
 import { FRIENDS, RARITY_COLOR } from '@/data/friends';
 import { CHAPTERS } from '@/data/story';
-import { askPermission, scheduleDailyReminder } from '@/lib/reminders';
+import { askPermission, cancelFocusDone, scheduleDailyReminder } from '@/lib/reminders';
 import { addDays, fromDayKey, todayKey } from '@/lib/dates';
 import { consistency } from '@/lib/progress';
 import { useLevel, useStreaks } from '@/store/selectors';
@@ -257,6 +257,8 @@ export default function Journey() {
             tone: 'danger',
             onPress: () => {
               resetProgress();
+              scheduleDailyReminder(null, '');
+              cancelFocusDone();
               router.replace('/onboarding');
             },
           },
@@ -291,7 +293,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 2 },
   stats: { flexDirection: 'row', gap: 8, marginTop: space.xl },
   stat: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.cream },
-  card: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg },
+  card: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.border },
   bars: { flexDirection: 'row', height: 110, gap: 8 },
   barCol: { flex: 1, alignItems: 'center', gap: 6 },
   barTrack: { flex: 1, width: '100%', borderRadius: 8, backgroundColor: colors.creamLow, justifyContent: 'flex-end', overflow: 'hidden' },

@@ -5,8 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
-import { todayKey } from '@/lib/dates';
 import { activeDaySet, bestStreak, currentStreak, isHabitOpen, levelInfo } from '@/lib/progress';
+import { useToday } from './clock';
 import { useGameStore } from './useGameStore';
 
 /** True once the saved game has loaded from storage. */
@@ -26,6 +26,7 @@ export function useLevel() {
 }
 
 export function useStreaks() {
+  const today = useToday();
   const { completions, sessions, frozenDays } = useGameStore(
     useShallow((s) => ({ completions: s.completions, sessions: s.sessions, frozenDays: s.frozenDays })),
   );
@@ -33,11 +34,13 @@ export function useStreaks() {
     const focusDays = sessions.filter((x) => x.completed).map((x) => x.day);
     const active = activeDaySet(completions, focusDays, frozenDays);
     return { current: currentStreak(active), best: bestStreak(active), active };
-  }, [completions, sessions, frozenDays]);
+  }, [completions, sessions, frozenDays, today]);
 }
 
 /** Habits that are open on a day, and which are done/skipped. */
-export function useDayHabits(day: string = todayKey()) {
+export function useDayHabits(dayArg?: string) {
+  const today = useToday();
+  const day = dayArg ?? today;
   const { habits, completions, skips } = useGameStore(
     useShallow((s) => ({ habits: s.habits, completions: s.completions, skips: s.skips })),
   );

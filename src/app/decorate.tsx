@@ -107,7 +107,7 @@ export default function Decorate() {
                 setSelected(null);
               }}
             />
-            <IconButton icon="check" label="Done" bg={colors.orange} color={colors.white} onPress={() => setSelected(null)} />
+            <IconButton icon="check" label="Done" bg={colors.orange} color={colors.text} onPress={() => setSelected(null)} />
           </View>
         ) : (
           <>

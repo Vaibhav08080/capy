@@ -30,7 +30,7 @@ import Animated, {
 import { feedback } from '@/lib/feedback';
 import { playSound } from '@/lib/sound';
 import { useMochiBus, type Reaction } from '@/store/mochiBus';
-import { FURS, MochiArt, OrangeHat, type Accessory, type Eyes, type FurColors, type Mouth } from './MochiArt';
+import { FURS, MochiArt, MochiEyes, OrangeHat, type Accessory, type Eyes, type FurColors, type Mouth } from './MochiArt';
 import { Particles, type ParticleKind } from './Particles';
 
 export type Mood = 'neutral' | 'happy' | 'sleepy' | 'asleep' | 'cozy' | 'curious' | 'thinking' | 'proud' | 'sad';
@@ -116,8 +116,6 @@ export const Mochi = memo(function Mochi({
 
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [act, setAct] = useState<Act | null>(null);
-  const [blinking, setBlinking] = useState(false);
-  const [gaze, setGaze] = useState(0);
   const [burst, setBurst] = useState<{ kind: ParticleKind; id: number } | null>(null);
 
   const breathe = useSharedValue(0);
@@ -128,6 +126,12 @@ export const Mochi = memo(function Mochi({
   const orangeBob = useSharedValue(0);
   const orangeTilt = useSharedValue(0);
   const orangeFall = useSharedValue(0);
+  // eyes run on the UI thread: blinking/looking never re-renders the SVG
+  const blink = useSharedValue(1);
+  const gazeX = useSharedValue(0);
+  const setGaze = (x: number) => {
+    gazeX.value = withTiming(x, { duration: 420, easing: glide });
+  };
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
@@ -147,23 +151,20 @@ export const Mochi = memo(function Mochi({
   const face: Face = act ? ACT_FACE[act] : reaction ? REACTION_FACE[reaction] : MOOD_FACE[mood];
   const eyesOpen = face.eyes === 'open' || face.eyes === 'look';
 
-  // ── idle: blinks (sometimes a double blink) ──
+  // ── idle: slow, soft blinks (sometimes a double blink) — pure UI-thread animation ──
   useEffect(() => {
     if (!animate || !eyesOpen) return;
     let t: ReturnType<typeof setTimeout>;
-    const blink = (then: () => void) => {
-      setBlinking(true);
-      t = setTimeout(() => {
-        setBlinking(false);
-        then();
-      }, 140);
-    };
+    const once = withSequence(withTiming(0.08, { duration: 90, easing: sine }), withTiming(1, { duration: 140, easing: sine }));
     const schedule = () => {
-      t = setTimeout(() => blink(() => (Math.random() < 0.25 ? (t = setTimeout(() => blink(schedule), 180)) : schedule())), 2800 + Math.random() * 3800);
+      t = setTimeout(() => {
+        blink.value = Math.random() < 0.25 ? withSequence(once, withDelay(80, once)) : once;
+        schedule();
+      }, 2800 + Math.random() * 3800);
     };
     schedule();
     return () => clearTimeout(t);
-  }, [animate, eyesOpen]);
+  }, [animate, eyesOpen, blink]);
 
   // ── reactions ──
   const play = (r: Reaction) => {
@@ -239,7 +240,7 @@ export const Mochi = memo(function Mochi({
 
   // every 13–22s, maybe do something cute
   useEffect(() => {
-    if (!idle || !animate || mood === 'asleep') return;
+    if (!idle || !animate || mood === 'asleep' || mood === 'sad') return;
     let t: ReturnType<typeof setTimeout>;
     const loop = () => {
       t = setTimeout(() => {
@@ -287,8 +288,9 @@ export const Mochi = memo(function Mochi({
   };
 
   // ── listen to the global bus ──
-  const busId = useMochiBus((s) => s.id);
-  const lookId = useMochiBus((s) => s.lookId);
+  // only listeners subscribe, so other Mochis don't re-render on every reaction
+  const busId = useMochiBus((s) => (listen ? s.id : 0));
+  const lookId = useMochiBus((s) => (listen ? s.lookId : 0));
   const seen = useRef({ busId, lookId });
   useEffect(() => {
     if (!listen || busId === seen.current.busId) return;
@@ -325,14 +327,24 @@ export const Mochi = memo(function Mochi({
     };
   });
 
-  const eyes: Eyes = blinking && eyesOpen ? 'closed' : face.eyes;
+  const eyes: Eyes = face.eyes;
+  // accessories that sit over the eyes need the eyes drawn inside the main SVG
+  const eyesOnTop = accessory !== 'ninja' && accessory !== 'glasses' && accessory !== 'helmet';
+  const eyesStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: (gazeX.value * 4 * size) / 200 }, { scaleY: blink.value }],
+  }));
   const orangeSize = size * 0.24;
   const hasOrange = showOrange && accessory !== 'chef' && accessory !== 'nightcap' && accessory !== 'helmet';
 
   const content = (
     <View style={{ width: size, height: size }}>
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'bottom' }, bodyStyle]}>
-        <MochiArt size={size} eyes={eyes} mouth={face.mouth} brows={face.brows} blush={silhouette ? 0 : face.blush} accessory={accessory} colors={colors} soaking={soaking} gaze={gaze} />
+        <MochiArt size={size} eyes={eyes} mouth={face.mouth} brows={face.brows} blush={silhouette || face.eyes === 'sad' ? 0 : face.blush} accessory={accessory} colors={colors} soaking={soaking} noEyes={eyesOnTop} />
+        {eyesOnTop && (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: '50% 33%' }, eyesStyle]}>
+            <MochiEyes size={size} eyes={eyes} />
+          </Animated.View>
+        )}
       </Animated.View>
       {hasOrange && (
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size / 2 - orangeSize / 2, top: size * 0.215 - orangeSize * 0.92 }, orangeStyle]}>

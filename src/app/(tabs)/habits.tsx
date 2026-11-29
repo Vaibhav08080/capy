@@ -4,7 +4,7 @@
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,19 +16,29 @@ import { showToast } from '@/components/Toast';
 import { TopBar } from '@/components/TopBar';
 import { IconButton, ProgressRing } from '@/components/ui';
 import { TIME_OF_DAY_SECTIONS } from '@/data/habitPresets';
-import { addDays, formatLongDate, fromDayKey, todayKey, weekOf, WEEKDAY_LETTERS, type DayKey } from '@/lib/dates';
+import { addDays, formatLongDate, fromDayKey, weekOf, WEEKDAY_LETTERS, type DayKey } from '@/lib/dates';
 import { BACKFILL_DAYS, describeRepeat, habitStreak, isHabitOpen, weeklyCount } from '@/lib/progress';
 import { useHabitToggle } from '@/lib/useHabitToggle';
 import { useDayHabits } from '@/store/selectors';
 import type { Habit } from '@/store/types';
+import { useToday } from '@/store/clock';
 import { useGameStore } from '@/store/useGameStore';
 import { colors, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function HabitsScreen() {
   const insets = useSafeAreaInsets();
-  const today = todayKey();
+  const today = useToday();
   const [day, setDay] = useState<DayKey>(today);
   const [weekAnchor, setWeekAnchor] = useState<DayKey>(today);
+  // when midnight passes, follow along if you were looking at "today"
+  const prevToday = useRef(today);
+  useEffect(() => {
+    if (prevToday.current === today) return;
+    if (day === prevToday.current) setDay(today);
+    setWeekAnchor(today);
+    prevToday.current = today;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
   const [menuFor, setMenuFor] = useState<Habit | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Habit | null>(null);
 
@@ -111,7 +121,7 @@ export default function HabitsScreen() {
               </AppText>
             )}
           </View>
-          <IconButton icon="plus" label="Add habit" bg={colors.orange} color={colors.white} onPress={() => router.push('/habit-editor')} />
+          <IconButton icon="plus" label="Add habit" bg={colors.orange} color={colors.text} onPress={() => router.push('/habit-editor')} />
         </View>
 
         {habits.length === 0 ? (
@@ -202,7 +212,7 @@ export default function HabitsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
-  day: { alignItems: 'center', gap: 4, paddingVertical: 6, width: 40, borderRadius: radius.sm },
+  day: { alignItems: 'center', gap: 4, paddingVertical: 6, flex: 1, maxWidth: 40, minWidth: 0, borderRadius: radius.sm },
   daySelected: { backgroundColor: colors.creamMid },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg },
   group: { backgroundColor: colors.cream, borderRadius: radius.lg, paddingHorizontal: space.lg },

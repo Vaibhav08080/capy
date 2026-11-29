@@ -9,12 +9,15 @@ import { showToast } from '@/components/Toast';
 import { mochiReact } from '@/store/mochiBus';
 import type { Habit } from '@/store/types';
 import { useGameStore } from '@/store/useGameStore';
-import { type DayKey, todayKey } from './dates';
+import { useToday } from '@/store/clock';
+import { type DayKey } from './dates';
 import { ALL_DONE_BONUS, BACKFILL_DAYS } from './progress';
 import { feedback } from './feedback';
 import { playSound } from './sound';
 
-export function useHabitToggle(day: DayKey = todayKey()) {
+export function useHabitToggle(dayArg?: DayKey) {
+  const today = useToday();
+  const day = dayArg ?? today;
   return useCallback(
     (habit: Habit, point: { x: number; y: number }) => {
       const store = useGameStore.getState();

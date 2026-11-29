@@ -32,6 +32,8 @@ export type ActiveSession = {
   startedAt: number;
   pausedAt: number | null;
   pausedTotalMs: number;
+  /** Strict mode: when the app went to the background (null while open). */
+  backgroundedAt?: number | null;
 };
 
 export type FocusSession = {

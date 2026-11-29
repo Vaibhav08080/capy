@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { useFx } from '@/components/fx/rewardFx';
 import { HabitRow } from '@/components/HabitRow';
 import { IslandScene, ISLAND_ASPECT, timeOfDay } from '@/components/island/IslandScene';
 import type { Mood } from '@/components/mochi/Mochi';
@@ -60,14 +61,16 @@ export default function IslandHome() {
   // A chapter unlocked? Play its little cutscene once you're back on the island.
   const focused = useIsFocused();
   const pending = useGameStore((s) => s.pendingChapter);
+  // Moments never stack: wait until celebrations and flying oranges are done.
+  const busy = useFx((s) => s.celebration !== null || s.flights.length > 0);
   useEffect(() => {
-    useGameStore.getState().advanceStory();
+    if (focused) useGameStore.getState().advanceStory();
   }, [progressNums, focused]);
   useEffect(() => {
-    if (pending === null || !focused) return;
-    const t = setTimeout(() => router.push('/story'), 1500);
+    if (pending === null || !focused || busy) return;
+    const t = setTimeout(() => router.push('/story'), 1800);
     return () => clearTimeout(t);
-  }, [pending, focused]);
+  }, [pending, focused, busy]);
 
   useFocusEffect(
     useCallback(() => {
@@ -83,6 +86,7 @@ export default function IslandHome() {
           streak: streaks.current,
           daysAway: last ? daysBetween(last, todayKey()) : 0,
           hasHabits: s.habits.length > 0,
+          stage: s.storyStage,
         }),
       );
       const t = setTimeout(() => setLine(null), 5000);

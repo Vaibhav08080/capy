@@ -45,7 +45,7 @@ export const CHAPTERS: Chapter[] = [
   {
     n: 2,
     title: 'Shade for two',
-    goal: 'Finish a focus session',
+    goal: 'Finish a 10-minute focus',
     unlocked: (p) => p.focusDone >= 1,
     progress: (p) => [Math.min(1, p.focusDone), 1],
     reveal: 'Two palm trees sprouted from the quiet.',

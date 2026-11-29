@@ -6,8 +6,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { memo, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -15,7 +15,6 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { AppText } from '@/components/AppText';
 import { Mochi } from '@/components/mochi/Mochi';
 import { PushButton } from '@/components/PushButton';
-import { showToast } from '@/components/Toast';
 import { IconButton } from '@/components/ui';
 import { formatClock } from '@/lib/dates';
 import { cancelFocusDone, scheduleFocusDone } from '@/lib/reminders';
@@ -26,7 +25,6 @@ import { elapsedSeconds, sessionIsOver, useGameStore } from '@/store/useGameStor
 import { colors, fonts, space } from '@/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const STRICT_GRACE_MS = 10_000;
 
 export default function SessionScreen() {
   const session = useGameStore((s) => s.activeSession);
@@ -71,23 +69,15 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
     };
   }, []);
 
-  // Strict mode: leaving for more than 10s ends the session (a quick glance is forgiven)
-  const leftAt = useRef<number | null>(null);
+  // Strict mode is enforced app-wide in _layout (AppLifecycle), even if you minimize this screen.
+
+  // Stopwatch: "Finish" unlocks after one minute
+  const [canFinish, setCanFinish] = useState(() => isTimer || elapsedSeconds(session) >= 60);
   useEffect(() => {
-    if (!session.strict) return;
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') leftAt.current = Date.now();
-      if (state === 'active' && leftAt.current) {
-        const away = Date.now() - leftAt.current;
-        leftAt.current = null;
-        if (away > STRICT_GRACE_MS && useGameStore.getState().activeSession) {
-          giveUpSession();
-          showToast(`You were away a while. ${capyName} saved your minutes in stats.`);
-        }
-      }
-    });
-    return () => sub.remove();
-  }, [session.strict, capyName, giveUpSession]);
+    if (canFinish || paused) return;
+    const t = setTimeout(() => setCanFinish(true), Math.max(0, 60 - elapsedSeconds(session)) * 1000 + 50);
+    return () => clearTimeout(t);
+  }, [canFinish, paused, session]);
 
   const finish = onFinish;
 
@@ -143,7 +133,7 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
             }}
           />
         ) : (
-          <PushButton label="Finish" icon="check" onPress={finish} disabled={elapsedSeconds(session) < 60} />
+          <PushButton label="Finish" icon="check" onPress={finish} disabled={!canFinish} />
         )}
         <Pressable style={styles.end} onPress={() => setConfirmEnd(true)} accessibilityRole="button">
           <MaterialCommunityIcons name="flag-outline" size={16} color={colors.textMuted} />
@@ -156,7 +146,7 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
       <ActionSheet
         visible={confirmEnd}
         title="End this session?"
-        message={`${capyName} will save your spot. The minutes still count in your stats, but no oranges this time.`}
+        message={`That's okay. ${capyName} will keep the water warm for next time. These minutes still count in your stats.`}
         onClose={() => setConfirmEnd(false)}
         actions={[
           { label: 'Keep going', icon: 'play', onPress: () => mochiReact('happy') },
@@ -166,7 +156,8 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
             tone: 'danger',
             onPress: () => {
               giveUpSession();
-              mochiReact('sad');
+              cancelFocusDone();
+              mochiReact('loved'); // no guilt: Mochi is just glad you showed up
             },
           },
         ]}
@@ -202,10 +193,20 @@ const Clock = memo(function Clock({ session, onDone }: { session: ActiveSession;
   const stroke = 12;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  // Timer: ONE long animation to the end (silky, no per-second restarts). Stopwatch: eases each second.
   const p = useSharedValue(progress);
   useEffect(() => {
+    if (!isTimer) return;
+    const now = Math.min(1, elapsedSeconds(session) / session.plannedSeconds);
+    cancelAnimation(p);
+    p.value = now;
+    if (!paused) p.value = withTiming(1, { duration: Math.max(0, session.plannedSeconds - elapsedSeconds(session)) * 1000, easing: Easing.linear });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, isTimer]);
+  useEffect(() => {
+    if (isTimer) return;
     p.value = withTiming(progress, { duration: 1000, easing: Easing.linear });
-  }, [p, progress]);
+  }, [p, progress, isTimer]);
   const arc = useAnimatedProps(() => ({ strokeDashoffset: c * p.value }));
 
   return (

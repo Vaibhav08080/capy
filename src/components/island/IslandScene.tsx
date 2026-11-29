@@ -42,6 +42,7 @@ import { feedback } from '@/lib/feedback';
 import { playSound } from '@/lib/sound';
 import { mochiLook, mochiReact } from '@/store/mochiBus';
 import type { PlacedItem } from '@/store/types';
+import { clampToIsland, islandScale } from '@/lib/islandGeometry';
 import { Mochi, type Mood } from '../mochi/Mochi';
 import { ItemArt } from './ItemArt';
 
@@ -51,43 +52,23 @@ const VB_W = 360;
 const VB_H = 400;
 const ONSEN = { cx: 180, cy: 192, rx: 60, ry: 30 };
 const CENTER = { x: 180, y: 216 }; // the island grows around this point
+const sx = (x: number, s: number) => CENTER.x + (x - CENTER.x) * s;
+const sy = (y: number, s: number) => CENTER.y + (y - CENTER.y) * s;
 /** y (0..1) of the onsen — items above this line are drawn behind it. */
 const ONSEN_Y = ONSEN.cy / VB_H;
 export const ITEM_SIZE_RATIO = 0.17; // item size as a share of the frame width
 
-/** How big the island is at each story stage. */
-export function islandScale(stage: number) {
-  if (stage >= 5) return 1;
-  if (stage >= 3) return 0.9;
-  if (stage >= 2) return 0.8;
-  return 0.74;
-}
-const sx = (x: number, s: number) => CENTER.x + (x - CENTER.x) * s;
-const sy = (y: number, s: number) => CENTER.y + (y - CENTER.y) * s;
-
-/** Keep a point (0..1) on the island. Used to clamp drags in Decorate. */
-export function clampToIsland(x: number, y: number, stage = 6) {
-  const s = islandScale(stage);
-  const cx = 0.5;
-  const cy = 0.56;
-  const rx = 0.38 * s;
-  const ry = 0.25 * s;
-  let dx = (x - cx) / rx;
-  let dy = (y - cy) / ry;
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d > 1) {
-    dx /= d;
-    dy /= d;
-  }
-  return { x: cx + dx * rx, y: cy + dy * ry };
-}
+export { clampToIsland, islandScale };
 
 const FRIEND_SPOTS = [
-  { x: 0.25, y: 0.64 },
-  { x: 0.76, y: 0.61 },
-  { x: 0.37, y: 0.76 },
-  { x: 0.63, y: 0.75 },
-  { x: 0.22, y: 0.5 },
+  { x: 0.25, y: 0.66 },
+  { x: 0.76, y: 0.64 },
+  { x: 0.38, y: 0.77 },
+  { x: 0.62, y: 0.77 },
+  { x: 0.2, y: 0.54 },
+  { x: 0.81, y: 0.53 },
+  { x: 0.5, y: 0.8 },
+  { x: 0.13, y: 0.64 },
 ];
 
 export type TimeOfDay = 'day' | 'evening' | 'night';
@@ -213,7 +194,7 @@ export const IslandScene = memo(function IslandScene({
           return <WanderingFriend key={id} id={id} x={0.5 + (spot.x - 0.5) * s} y={0.54 + (spot.y - 0.54) * s} width={width} height={height} interactive={interactive} />;
         })}
 
-      {stage >= 4 && <Boat left={292 * k} top={344 * k} size={52 * k} interactive={interactive} />}
+      {stage >= 4 && <Boat left={300 * k} top={258 * k} size={50 * k} interactive={interactive} />}
 
       {stage === 0 && <Fog />}
       {time !== 'day' && (
@@ -295,10 +276,11 @@ const IslandBase = memo(function IslandBase({ width, height, stage }: { width: n
 
       {stage >= 3 && (
         <G stroke="#5E3D22" strokeWidth={2}>
-          <Path d="M222 318 L262 318 L286 372 L246 372 Z" fill="#C9935C" />
-          <Path d="M228 330 L268 330 M234 343 L274 343 M240 356 L280 356" />
-          <Rect x={242} y={364} width={6} height={18} fill="#A87346" />
-          <Rect x={282} y={364} width={6} height={18} fill="#A87346" />
+          {/* a little pier on the right side of the island */}
+          <Rect x={318} y={262} width={6} height={20} fill="#A87346" />
+          <Rect x={346} y={262} width={6} height={20} fill="#A87346" />
+          <Path d="M292 244 L356 244 L356 266 L292 266 Z" fill="#C9935C" />
+          <Path d="M306 244 L306 266 M320 244 L320 266 M334 244 L334 266" />
         </G>
       )}
       {/* onsen: back stones + water (the spring never scales, Mochi lives there) */}

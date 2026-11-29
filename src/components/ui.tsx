@@ -120,10 +120,10 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg },
+  card: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.border },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipOn: { backgroundColor: colors.brownDark },
-  chipOff: { backgroundColor: colors.creamMid },
+  chipOff: { backgroundColor: colors.creamMid, borderWidth: 1, borderColor: colors.border },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.lg, marginBottom: space.sm },
   segTrack: { flexDirection: 'row', backgroundColor: colors.creamMid, borderRadius: radius.full, padding: 4 },
   seg: { flex: 1, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },

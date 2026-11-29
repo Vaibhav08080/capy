@@ -7,9 +7,8 @@ import { colors, radius } from '@/theme';
 import { AppText } from './AppText';
 
 type Variant = 'orange' | 'teal' | 'brown' | 'cream';
-
 const VARIANTS: Record<Variant, { face: string; lip: string; text: string }> = {
-  orange: { face: colors.orange, lip: colors.orangeLip, text: colors.white },
+  orange: { face: colors.orange, lip: colors.orangeLip, text: colors.text }, // dark brown on orange = 5:1 (white was 2.6:1)
   teal: { face: colors.tealDark, lip: '#0A5F5A', text: colors.white },
   brown: { face: colors.brownDark, lip: colors.brownDeep, text: colors.white },
   cream: { face: colors.creamMid, lip: colors.sandDeep, text: colors.text },
