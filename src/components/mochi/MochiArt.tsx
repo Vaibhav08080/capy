@@ -184,8 +184,9 @@ function EyesShape({ kind }: { kind: Eyes }) {
         <G>
           <Path d={`M${L - 5.6} ${Y - 0.6} L${L + 5.6} ${Y - 0.6} A5.6 5.2 0 0 1 ${L - 5.6} ${Y - 0.6} Z`} fill={INK} />
           <Path d={`M${R - 5.6} ${Y - 0.6} L${R + 5.6} ${Y - 0.6} A5.6 5.2 0 0 1 ${R - 5.6} ${Y - 0.6} Z`} fill={INK} />
-          <Path d={`M${L - 7} ${Y - 1.4} L${L + 7} ${Y - 0.8}`} stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
-          <Path d={`M${R - 7} ${Y - 0.8} L${R + 7} ${Y - 1.4}`} stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+          {/* relaxed lids: a soft arch that droops at the outer corners (content, not grumpy) */}
+          <Path d={`M${L - 7} ${Y + 0.4} Q${L} ${Y - 2.8} ${L + 7} ${Y - 0.8}`} fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+          <Path d={`M${R - 7} ${Y - 0.8} Q${R} ${Y - 2.8} ${R + 7} ${Y + 0.4}`} fill="none" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
           <Circle cx={L + 2} cy={Y + 1.6} r={1.3} fill="#fff" />
           <Circle cx={R + 2} cy={Y + 1.6} r={1.3} fill="#fff" />
         </G>

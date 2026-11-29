@@ -13,7 +13,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { AppText } from '@/components/AppText';
-import { Mochi } from '@/components/mochi/Mochi';
+import { MiniOnsen } from '@/components/island/MiniOnsen';
 import { PushButton } from '@/components/PushButton';
 import { IconButton } from '@/components/ui';
 import { formatClock } from '@/lib/dates';
@@ -37,6 +37,9 @@ const SOAK_LINES: ((name: string) => string)[] = [
 export default function SessionScreen() {
   const session = useGameStore((s) => s.activeSession);
   const finished = useRef(false);
+  // keep showing the last frame while the screen slides away (no blank flash)
+  const last = useRef(session);
+  if (session) last.current = session;
 
   // When the session ends: finished → reward screen, given up → back to where we came from
   useEffect(() => {
@@ -48,10 +51,11 @@ export default function SessionScreen() {
     else router.replace('/');
   }, [session]);
 
-  if (!session) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  const shown = session ?? last.current;
+  if (!shown) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   return (
     <Running
-      session={session}
+      session={shown}
       onFinish={() => {
         finished.current = true;
         useGameStore.getState().finishSession();
@@ -235,11 +239,9 @@ const Clock = memo(function Clock({ session, onDone }: { session: ActiveSession;
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
+      <View style={styles.disc} />
       <View style={styles.pool}>
-        <View style={{ marginTop: 18 }}>
-          <Mochi size={120} mood={paused ? 'neutral' : 'cozy'} soaking listen />
-        </View>
-        <View style={styles.water} />
+        <MiniOnsen mood={paused ? 'curious' : 'cozy'} steam={paused ? 0.35 : 1} />
       </View>
       <AppText style={styles.clock}>{formatClock(isTimer ? remaining : elapsed)}</AppText>
     </View>
@@ -251,7 +253,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   end: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
-  pool: { position: 'absolute', top: 40, width: 160, height: 112, borderRadius: 80, overflow: 'hidden', alignItems: 'center', backgroundColor: colors.tealSoft },
-  water: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 34, backgroundColor: '#9FE6E0', borderTopLeftRadius: 40, borderTopRightRadius: 40 },
-  clock: { position: 'absolute', bottom: 54, fontFamily: fonts.black, fontSize: 44, lineHeight: 52, color: colors.text, fontVariant: ['tabular-nums'] },
+  disc: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: '#D9F3EF' },
+  pool: { position: 'absolute', top: 30, alignItems: 'center', transform: [{ scale: 1.18 }] },
+  clock: { position: 'absolute', bottom: 40, fontFamily: fonts.black, fontSize: 44, lineHeight: 52, color: colors.text, fontVariant: ['tabular-nums'] },
 });

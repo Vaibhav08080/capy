@@ -166,6 +166,15 @@ export const Mochi = memo(function Mochi({
     return () => clearTimeout(t);
   }, [animate, eyesOpen, blink]);
 
+  // when his expression changes, do a quick soft blink so the new face "arrives" instead of snapping
+  const lastEyes = useRef(face.eyes);
+  useEffect(() => {
+    if (!animate || lastEyes.current === face.eyes) return;
+    lastEyes.current = face.eyes;
+    blink.value = 0.15;
+    blink.value = withTiming(1, { duration: 220, easing: sine });
+  }, [face.eyes, animate, blink]);
+
   // ── reactions ──
   const play = (r: Reaction) => {
     setAct(null);
