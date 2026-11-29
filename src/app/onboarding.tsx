@@ -2,9 +2,10 @@
  * ONBOARDING — 4 quick steps, first win in under a minute:
  *   1. Meet the capybara   2. Name them   3. Pick 1–3 habits   4. Check one off (oranges fly!)
  */
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,8 @@ import { HabitRow } from '@/components/HabitRow';
 import { Mochi } from '@/components/mochi/Mochi';
 import { OrangeCounter } from '@/components/OrangeCounter';
 import { PushButton } from '@/components/PushButton';
-import { HABIT_TEMPLATES } from '@/data/habitPresets';
+import { GOALS, HABIT_TEMPLATES, suggestHabits, type GoalId } from '@/data/habitPresets';
+import { HabitArt } from '@/components/HabitArt';
 import { feedback } from '@/lib/feedback';
 import { mochiReact } from '@/store/mochiBus';
 import type { Habit } from '@/store/types';
@@ -29,14 +31,20 @@ export default function Onboarding() {
   const hasOnboarded = useGameStore((s) => s.hasOnboarded);
   const [step, setStep] = useState(0);
   const [name, setName] = useState('Mochi');
-  const [picked, setPicked] = useState<string[]>(['Drink water']);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [goals, setGoals] = useState<GoalId[]>([]);
+  const [phase, setPhase] = useState<'goals' | 'habits'>('goals');
+  const MAX = 6;
   const [checked, setChecked] = useState(false);
   const firstHabit = useGameStore((s) => s.habits[0]);
 
   if (hasOnboarded && step < 3) return <Redirect href="/" />;
 
   const togglePick = (n: string) =>
-    setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : p.length >= 3 ? p : [...p, n]));
+    setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : p.length >= MAX ? p : [...p, n]));
+  const toggleGoal = (g: GoalId) => setGoals((list) => (list.includes(g) ? list.filter((x) => x !== g) : [...list, g]));
+  // the habits list shows the ones that fit your goals first
+  const ordered = [...HABIT_TEMPLATES].sort((a, b) => Number(b.goals.some((g) => goals.includes(g))) - Number(a.goals.some((g) => goals.includes(g))));
 
   const goToWin = () => {
     const habits = HABIT_TEMPLATES.filter((t) => picked.includes(t.name)).map((t) => ({ ...t, repeat: EVERY_DAY }));
@@ -58,8 +66,8 @@ export default function Onboarding() {
     <View style={[styles.root, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }]}>
       {/* progress dots */}
       <View style={styles.dots}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[styles.dot, i <= step && styles.dotOn]} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={[styles.dot, i <= step + (step > 2 || (step === 2 && phase === 'habits') ? 1 : 0) && styles.dotOn]} />
         ))}
       </View>
 
@@ -109,28 +117,64 @@ export default function Onboarding() {
         </Animated.View>
       )}
 
-      {step === 2 && (
-        <Animated.View key="s2" entering={FadeInDown.duration(350)} style={styles.step}>
-          <View style={{ flex: 1, gap: space.md }}>
-            <AppText variant="title">Pick up to 3 small habits</AppText>
-            <AppText variant="bodySm" color={colors.textMuted}>
-              Start tiny. You can add or change these anytime.
+      {step === 2 && phase === 'goals' && (
+        <Animated.View key="s2a" entering={FadeInDown.duration(350)} style={styles.step}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.md, paddingBottom: space.lg }} showsVerticalScrollIndicator={false}>
+            <View style={{ alignItems: 'center' }}>
+              <Mochi size={120} mood="curious" listen pettable />
+            </View>
+            <AppText variant="title" center>
+              What do you want more of?
             </AppText>
-            <View style={styles.chips}>
-              {HABIT_TEMPLATES.map((t) => {
-                const on = picked.includes(t.name);
+            <AppText variant="bodySm" color={colors.textMuted} center>
+              Pick as many as you like. I'll suggest small things that help.
+            </AppText>
+            <View style={styles.goals}>
+              {GOALS.map((g) => {
+                const on = goals.includes(g.id);
                 return (
-                  <Pressable key={t.name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => togglePick(t.name)} style={[styles.chip, on && styles.chipOn]}>
-                    <AppText style={{ fontSize: 18 }}>{t.emoji}</AppText>
-                    <AppText variant="label" color={on ? colors.white : colors.text}>
-                      {t.name}
+                  <Pressable key={g.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggleGoal(g.id)} style={[styles.goal, on && styles.goalOn]}>
+                    <AppText style={{ fontSize: 22, lineHeight: 28 }}>{g.emoji}</AppText>
+                    <AppText variant="label" color={on ? colors.text : colors.textMuted}>
+                      {g.label}
                     </AppText>
                   </Pressable>
                 );
               })}
             </View>
-          </View>
-          <PushButton label={`These ${picked.length}, please`} disabled={picked.length === 0} onPress={goToWin} />
+          </ScrollView>
+          <PushButton
+            label={goals.length ? 'Show me ideas' : 'Skip, show me ideas'}
+            onPress={() => {
+              setPicked(suggestHabits(goals.length ? goals : ['calm', 'glow'], goals.length ? MAX : 3));
+              mochiReact('happy');
+              setPhase('habits');
+            }}
+          />
+        </Animated.View>
+      )}
+
+      {step === 2 && phase === 'habits' && (
+        <Animated.View key="s2b" entering={FadeInDown.duration(350)} style={styles.step}>
+          <AppText variant="title">What small things should we start with?</AppText>
+          <AppText variant="bodySm" color={colors.textMuted} style={{ marginTop: 4, marginBottom: space.md }}>
+            I picked these for you. Up to {MAX}. Tiny is how springs warm up. (You can change them later.)
+          </AppText>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingBottom: space.lg }} showsVerticalScrollIndicator={false}>
+            {ordered.map((t) => {
+              const on = picked.includes(t.name);
+              return (
+                <Pressable key={t.name} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => togglePick(t.name)} style={[styles.habitCard, on && styles.habitCardOn]}>
+                  <HabitArt name={t.name} emoji={t.emoji} tint={t.tint} size={48} />
+                  <AppText variant="label" style={{ flex: 1 }}>
+                    {t.name}
+                  </AppText>
+                  <View style={[styles.tick, on && styles.tickOn]}>{on && <MaterialCommunityIcons name="check-bold" size={16} color={colors.white} />}</View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <PushButton label={picked.length ? `These ${picked.length}, please` : 'Pick at least one'} disabled={picked.length === 0} onPress={goToWin} />
         </Animated.View>
       )}
 
@@ -160,6 +204,13 @@ export default function Onboarding() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.margin },
+  goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  goal: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 56, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.border },
+  goalOn: { backgroundColor: '#FFE9CF', borderColor: colors.orange },
+  habitCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 14, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.border },
+  habitCardOn: { borderColor: colors.orange, backgroundColor: '#FFF3E3' },
+  tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.sandDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  tickOn: { backgroundColor: colors.green, borderColor: colors.green },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sandDeep },
   dotOn: { width: 24, backgroundColor: colors.orange },

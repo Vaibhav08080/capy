@@ -5,7 +5,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ActionSheet } from '@/components/ActionSheet';
 import { AppText } from '@/components/AppText';
 import { clampToIsland, IslandScene, ISLAND_ASPECT, ITEM_SIZE_RATIO } from '@/components/island/IslandScene';
-import { ItemArt } from '@/components/island/ItemArt';
+import { ItemArt, VARIANT_COLORS } from '@/components/island/ItemArt';
 import { OrangeCounter } from '@/components/OrangeCounter';
 import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
@@ -28,6 +28,8 @@ import { useGameStore } from '@/store/useGameStore';
 import { colors, radius, space } from '@/theme';
 
 type Tab = 'shop' | 'bag';
+type Sort = 'newest' | 'cheapest' | 'priciest';
+const SORT_LABEL: Record<Sort, string> = { newest: 'Newest', cheapest: 'Cheapest', priciest: 'Priciest' };
 
 export default function Decorate() {
   const insets = useSafeAreaInsets();
@@ -45,6 +47,9 @@ export default function Decorate() {
   const [tab, setTab] = useState<Tab>('shop');
   const [category, setCategory] = useState<ItemCategory | 'all'>('all');
   const [preview, setPreview] = useState<ShopItem | null>(null);
+  const [variant, setVariant] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>('newest');
 
   const bag = useMemo(
     () =>
@@ -53,7 +58,13 @@ export default function Decorate() {
         .filter((x): x is { item: ShopItem; free: number } => !!x.item && x.free > 0),
     [inventory, placed],
   );
-  const shopList = SHOP_ITEMS.filter((i) => category === 'all' || i.category === category);
+  const shopList = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = SHOP_ITEMS.filter((i) => (category === 'all' || i.category === category) && (!q || i.name.toLowerCase().includes(q)));
+    if (sort === 'cheapest') return [...list].sort((a, b) => a.price - b.price);
+    if (sort === 'priciest') return [...list].sort((a, b) => b.price - a.price);
+    return [...list].sort((a, b) => (b.added ?? 1) - (a.added ?? 1));
+  }, [category, query, sort]);
   const selectedItem = placed.find((p) => p.uid === selected);
 
   const buy = (item: ShopItem) => {
@@ -126,6 +137,22 @@ export default function Decorate() {
                 ))}
               </ScrollView>
             )}
+            {tab === 'shop' && (
+              <View style={styles.searchRow}>
+                <View style={styles.search}>
+                  <MaterialCommunityIcons name="magnify" size={18} color={colors.textSoft} />
+                  <TextInput value={query} onChangeText={setQuery} placeholder="Search the shop" placeholderTextColor={colors.textSoft} style={styles.searchInput} returnKeyType="search" />
+                </View>
+                <Pressable
+                  style={styles.sortBtn}
+                  accessibilityRole="button"
+                  onPress={() => setSort((s) => (s === 'newest' ? 'cheapest' : s === 'cheapest' ? 'priciest' : 'newest'))}
+                >
+                  <MaterialCommunityIcons name="sort" size={16} color={colors.text} />
+                  <AppText variant="caption">{SORT_LABEL[sort]}</AppText>
+                </Pressable>
+              </View>
+            )}
           </>
         )}
 
@@ -135,8 +162,24 @@ export default function Decorate() {
               shopList.map((item) => {
                 const locked = level < item.minLevel;
                 return (
-                  <Pressable key={item.id} style={[styles.tile, locked && { opacity: 0.5 }]} onPress={() => setPreview(item)} accessibilityLabel={`${item.name}, ${item.price} oranges`}>
-                    <ItemArt id={item.id} size={58} />
+                  <Pressable
+                    key={item.id}
+                    style={[styles.tile, locked && { opacity: 0.5 }]}
+                    onPress={() => {
+                      setVariant(item.variants?.[0] ?? null);
+                      setPreview(item);
+                    }}
+                    accessibilityLabel={`${item.name}, ${item.price} oranges`}
+                  >
+                    <ItemArt id={item.variants ? `${item.id}@${item.variants[0]}` : item.id} size={56} />
+                    <AppText variant="caption" numberOfLines={1} style={{ maxWidth: '100%' }}>
+                      {item.name}
+                    </AppText>
+                    {item.variants && (
+                      <AppText variant="caption" color={colors.textSoft} style={{ fontSize: 10, lineHeight: 12 }}>
+                        {item.variants.length} colours
+                      </AppText>
+                    )}
                     <View style={styles.price}>
                       {locked ? (
                         <>
@@ -147,7 +190,7 @@ export default function Decorate() {
                         </>
                       ) : (
                         <AppText variant="caption" color={oranges >= item.price ? colors.orangeText : colors.textSoft}>
-                          {item.price} 🍊
+                          {item.price} oranges
                         </AppText>
                       )}
                     </View>
@@ -184,8 +227,30 @@ export default function Decorate() {
         {preview && (
           <View style={{ alignItems: 'center', gap: space.md }}>
             <View style={styles.previewArt}>
-              <ItemArt id={preview.id} size={110} />
+              <ItemArt id={variant ? `${preview.id}@${variant}` : preview.id} size={110} />
             </View>
+            {preview.note && (
+              <AppText variant="bodySm" color={colors.textMuted} center>
+                {preview.note}
+              </AppText>
+            )}
+            {preview.variants && (
+              <View style={styles.swatches}>
+                {preview.variants.map((v) => (
+                  <Pressable
+                    key={v}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: v === variant }}
+                    accessibilityLabel={v}
+                    onPress={() => {
+                      feedback.tap();
+                      setVariant(v);
+                    }}
+                    style={[styles.swatch, { backgroundColor: VARIANT_COLORS[v] }, v === variant && styles.swatchOn]}
+                  />
+                ))}
+              </View>
+            )}
             {level < preview.minLevel ? (
               <AppText color={colors.textMuted} center>
                 Unlocks at level {preview.minLevel} ({preview.minLevel - level} {preview.minLevel - level === 1 ? 'level' : 'levels'} to go)
@@ -197,8 +262,9 @@ export default function Decorate() {
                 style={{ alignSelf: 'stretch' }}
                 onPress={() => {
                   const item = preview;
+                  const id = variant ? `${item.id}@${variant}` : item.id;
                   setPreview(null);
-                  buy(item);
+                  buy({ ...item, id, name: variant ? `${item.name} (${variant})` : item.name });
                 }}
               />
             )}
@@ -275,7 +341,14 @@ const styles = StyleSheet.create({
   cat: { paddingHorizontal: 12, height: 30, justifyContent: 'center', borderRadius: radius.full },
   catOn: { backgroundColor: colors.creamMid },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: space.lg },
-  tile: { width: '30.8%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tile: { width: '30.8%', paddingVertical: 8, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  searchRow: { flexDirection: 'row', gap: 8, marginBottom: space.sm },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  searchInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 12, borderRadius: radius.full, backgroundColor: colors.creamMid },
+  swatches: { flexDirection: 'row', gap: 12, justifyContent: 'center' },
+  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.border },
+  swatchOn: { borderColor: colors.text, borderWidth: 3, transform: [{ scale: 1.12 }] },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   selectedBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: space.md },
   selectRing: { position: 'absolute', left: -4, right: -4, top: -4, bottom: -4, borderRadius: 16, borderWidth: 2, borderColor: colors.white, backgroundColor: 'rgba(255,255,255,0.25)' },

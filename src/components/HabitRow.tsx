@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-n
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import type { Habit } from '@/store/types';
-import { colors, radius } from '@/theme';
+import { colors } from '@/theme';
 import { AppText } from './AppText';
+import { HabitArt } from './HabitArt';
 
 type Props = {
   habit: Habit;
@@ -41,9 +42,7 @@ export const HabitRow = memo(function HabitRow({ habit, done, skipped, meta, onT
       accessibilityHint="Double tap to check off. Long press for more options."
       style={[styles.row, !last && styles.divider]}
     >
-      <View style={[styles.icon, { backgroundColor: habit.tint }]}>
-        <AppText style={{ fontSize: 22, lineHeight: 28 }}>{habit.emoji}</AppText>
-      </View>
+      <HabitArt name={habit.name} emoji={habit.emoji} tint={habit.tint} size={56} />
       <View style={{ flex: 1 }}>
         <AppText
           numberOfLines={1}
@@ -64,9 +63,8 @@ export const HabitRow = memo(function HabitRow({ habit, done, skipped, meta, onT
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 8 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  icon: { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   check: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.green },
   checkOff: { borderWidth: 2.5, borderColor: colors.sandDeep, backgroundColor: colors.white },

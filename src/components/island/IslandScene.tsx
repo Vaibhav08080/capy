@@ -656,13 +656,13 @@ const Bunting = memo(function Bunting({ width, height }: { width: number; height
   );
 });
 
-const CRITTERS: string[] = ['ducky', 'frog', 'turtle', 'mushroom', 'flowers', 'sakura', 'lantern', 'campfire'];
+const CRITTERS: string[] = ['ducky', 'frog', 'turtle', 'mushroom', 'flowers', 'sakura', 'lantern', 'campfire', 'crab', 'seagull', 'snail', 'chick', 'flamingo', 'sunflower', 'wildflowers', 'rubberring', 'windmill', 'balloon', 'capystatue'];
 
 const PlacedSprite = memo(function PlacedSprite({ item, width, height, size, interactive }: { item: PlacedItem; width: number; height: number; size: number; interactive: boolean }) {
   const hop = useSharedValue(0);
   const [w, wiggle] = useWiggle();
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: hop.value }, { rotate: `${w.value}deg` }] }));
-  const tappable = interactive && CRITTERS.includes(item.itemId);
+  const tappable = interactive && CRITTERS.includes(item.itemId.split('@')[0]);
   const onPress = () => {
     feedback.tap();
     playSound(item.itemId === 'frog' || item.itemId === 'ducky' ? 'bubbles' : 'plok');

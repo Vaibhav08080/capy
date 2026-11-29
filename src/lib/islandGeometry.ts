@@ -7,10 +7,10 @@ const ONSEN_Y = 192 / VB_H;
 
 /** How big the island is at each story stage. */
 export function islandScale(stage: number) {
-  if (stage >= 5) return 1;
-  if (stage >= 3) return 0.9;
-  if (stage >= 2) return 0.8;
-  return 0.74;
+  if (stage >= 5) return 1.06;
+  if (stage >= 3) return 1;
+  if (stage >= 2) return 0.94;
+  return 0.88;
 }
 
 /** Keep a point (0..1) on the island. Used to clamp drags in Decorate. */
