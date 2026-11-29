@@ -22,6 +22,7 @@ import { ProgressRing } from '@/components/ui';
 import { addDays, todayKey } from '@/lib/dates';
 import { buildLineCtx, mochiSay, petLine } from '@/lib/mochiLines';
 import { ActionSheet } from '@/components/ActionSheet';
+import { getChallenge } from '@/data/challenges';
 import { diaryFor } from '@/data/diary';
 import { islandEvent } from '@/data/events';
 import { getItem } from '@/data/items';
@@ -55,6 +56,8 @@ export default function IslandHome() {
   const awayToday = useGameStore((s) => s.awayToday);
   const diaryClosed = useGameStore((s) => s.diaryClosedDay === todayKey());
   const [askOpen, setAskOpen] = useState(false);
+  const challenge = useGameStore((s) => s.challenge);
+  const challengeDef = challenge ? getChallenge(challenge.id) : undefined;
   const stage = useGameStore((s) => s.storyStage);
   const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
   const next = nextChapter(stage);
@@ -281,6 +284,31 @@ export default function IslandHome() {
           </Animated.View>
         )}
 
+        {/* daily challenge */}
+        {hasHabits && challengeDef && (
+          <View style={[styles.challenge, challenge?.done && styles.challengeDone]}>
+            <View style={[styles.challengeIcon, challenge?.done && { backgroundColor: colors.green }]}>
+              <MaterialCommunityIcons name={challenge?.done ? 'check-bold' : 'flag-variant-outline'} size={18} color={challenge?.done ? colors.white : colors.orangeText} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="caption" color={colors.orangeText}>
+                {challenge?.done ? 'CHALLENGE DONE' : "TODAY'S CHALLENGE"}
+              </AppText>
+              <AppText variant="label" style={challenge?.done ? { textDecorationLine: 'line-through', color: colors.textSoft } : undefined}>
+                {challengeDef.title}
+              </AppText>
+              {!challenge?.done && (
+                <AppText variant="caption" color={colors.textMuted}>
+                  {challengeDef.hint}
+                </AppText>
+              )}
+            </View>
+            <AppText variant="label" color={challenge?.done ? colors.textSoft : colors.orangeText}>
+              +{challengeDef.reward}
+            </AppText>
+          </View>
+        )}
+
         {/* one gentle question a day */}
         {hasHabits && !answeredToday && (
           <Pressable accessibilityRole="button" onPress={() => setAskOpen(true)} style={styles.ask}>
@@ -355,9 +383,12 @@ function ripeCallback(answers: QuestionAnswer[]): { qid: string; text: string } 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   topBar: { position: 'absolute', left: space.margin, right: space.margin },
-  diary: { marginBottom: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: '#FFF6E6', borderWidth: 1, borderColor: '#EED9B6', gap: 6 },
+  diary: { marginBottom: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.creamLow, borderWidth: 1, borderColor: colors.border, gap: 6 },
   diaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   diaryRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  challenge: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm, padding: space.sm, paddingRight: space.md, borderRadius: radius.md, backgroundColor: colors.orangeSoft, borderWidth: 1, borderColor: colors.border },
+  challengeDone: { backgroundColor: colors.cream, borderColor: colors.border },
+  challengeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.creamMid, alignItems: 'center', justifyContent: 'center' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md, padding: space.sm, paddingRight: space.md, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.border },
   answer: { height: 52, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.sm },
   chapter: {
@@ -368,7 +399,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,251,243,0.92)',
+    backgroundColor: colors.cream,
     gap: 2,
   },
   chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -382,7 +413,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(255,251,243,0.92)',
+    backgroundColor: colors.cream,
   },
   sheet: {
     marginTop: -24,

@@ -4,7 +4,7 @@
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,9 +15,13 @@ import { Mochi } from '@/components/mochi/Mochi';
 import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
 import { Chip, IconButton, ProgressBar, SectionTitle } from '@/components/ui';
+import { HabitArt } from '@/components/HabitArt';
+import { Heatmap } from '@/components/Heatmap';
 import { FRIENDS } from '@/data/friends';
 import { CHAPTERS } from '@/data/story';
+import { exportBackup, importBackup } from '@/lib/backup';
 import { askPermission, cancelFocusDone, scheduleDailyReminder } from '@/lib/reminders';
+import { setThemePref, themePref } from '@/theme/mode';
 import { addDays, fromDayKey, todayKey } from '@/lib/dates';
 import { consistency } from '@/lib/progress';
 import { useLevel, useStreaks } from '@/store/selectors';
@@ -42,6 +46,19 @@ export default function Journey() {
   const reminderHour = useGameStore((s) => s.reminderHour);
   const stage = useGameStore((s) => s.storyStage);
   const mail = useGameStore((s) => s.mail);
+  const lastBackupDay = useGameStore((s) => s.lastBackupDay);
+  const breaks = useGameStore((s) => s.breaks);
+  const breakMinutes = useGameStore((s) => s.breakMinutes);
+  const sessionsAll = useGameStore((s) => s.sessions);
+  const dayLevel = useCallback(
+    (d: string) => {
+      const checks = (completions[d] ?? []).length;
+      const focus = sessionsAll.filter((x) => x.day === d && x.completed).reduce((n, x) => n + x.minutes, 0);
+      const total = Math.max(1, habits.length);
+      return Math.min(1, checks / total + focus / 60);
+    },
+    [completions, sessionsAll, habits.length],
+  );
   const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
   const chooseReminder = async (hour: number | null) => {
     if (hour !== null && !(await askPermission())) {
@@ -115,13 +132,29 @@ export default function Journey() {
       {/* habits */}
       {habits.length > 0 && (
         <>
+          <SectionTitle>Your calendar</SectionTitle>
+          <View style={[styles.card, { marginBottom: space.lg }]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <Heatmap weeks={20} level={dayLevel} color={colors.orange} />
+            </ScrollView>
+            <AppText variant="caption" color={colors.textMuted} style={{ marginTop: 8 }}>
+              Darker = more small things done that day.
+            </AppText>
+          </View>
+
           <SectionTitle>Habits · last 30 days</SectionTitle>
           <View style={styles.card}>
             {habits.map((h, i) => {
               const c = consistency(h, completions);
               return (
-                <View key={h.id} style={[styles.habitRow, i < habits.length - 1 && styles.divider]}>
-                  <AppText style={{ fontSize: 20, lineHeight: 26 }}>{h.emoji}</AppText>
+                <Pressable
+                  key={h.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${h.name} stats`}
+                  onPress={() => router.push({ pathname: '/habit-stats', params: { id: h.id } })}
+                  style={[styles.habitRow, i < habits.length - 1 && styles.divider]}
+                >
+                  <HabitArt name={h.name} emoji={h.emoji} tint={h.tint} size={36} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <AppText variant="bodySm" numberOfLines={1}>
                       {h.name}
@@ -131,7 +164,8 @@ export default function Journey() {
                   <AppText variant="label" color={colors.textMuted} style={{ width: 44, textAlign: 'right' }}>
                     {Math.round(c * 100)}%
                   </AppText>
-                </View>
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textSoft} />
+                </Pressable>
               );
             })}
           </View>
@@ -222,6 +256,41 @@ export default function Journey() {
       </AppText>
 
       {/* settings */}
+      {/* backup */}
+      <SectionTitle>Keep your island safe</SectionTitle>
+      <View style={[styles.card, { gap: space.sm, marginBottom: space.lg }]}>
+        <AppText variant="bodySm" color={colors.textMuted}>
+          Everything lives on this phone. Save a backup file (to Drive, or send it to yourself) so a new phone gets the same island.
+        </AppText>
+        <AppText variant="caption" color={colors.textSoft}>
+          {lastBackupDay ? `Last backup: ${lastBackupDay}` : 'No backup yet'}
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <PushButton
+            label="Back up"
+            icon="tray-arrow-up"
+            variant="teal"
+            height={48}
+            style={{ flex: 1 }}
+            onPress={async () => {
+              const r = await exportBackup();
+              if (r.message) showToast(r.message);
+            }}
+          />
+          <PushButton
+            label="Restore"
+            icon="tray-arrow-down"
+            variant="cream"
+            height={48}
+            style={{ flex: 1 }}
+            onPress={async () => {
+              const r = await importBackup();
+              if (r.message) showToast(r.message);
+            }}
+          />
+        </View>
+      </View>
+
       <SectionTitle>Settings</SectionTitle>
       <View style={styles.card}>
         <AppText variant="caption" color={colors.textMuted}>
@@ -264,6 +333,33 @@ export default function Journey() {
               <Chip key={o.label} label={o.label} active={reminderHour === o.hour} onPress={() => chooseReminder(o.hour)} />
             ))}
           </View>
+        </View>
+        <View style={styles.settingRow}>
+          <View style={{ flex: 1 }}>
+            <AppText>Breaks after focus</AppText>
+            <AppText variant="caption" color={colors.textMuted}>
+              Pomodoro style: offer a {breakMinutes}-minute rest
+            </AppText>
+          </View>
+          <Switch value={breaks} onValueChange={(on) => useGameStore.getState().setBreaks(on)} trackColor={{ false: colors.sandDeep, true: colors.tealDark }} thumbColor={colors.white} />
+        </View>
+        {breaks && (
+          <View style={[styles.settingRow, { gap: 6 }]}>
+            <AppText style={{ flex: 1 }}>Break length</AppText>
+            {[5, 10, 15].map((m) => (
+              <Chip key={m} label={`${m} min`} active={breakMinutes === m} onPress={() => useGameStore.getState().setBreakMinutes(m)} />
+            ))}
+          </View>
+        )}
+        <View style={[styles.settingRow, { gap: 6 }]}>
+          <AppText style={{ flex: 1 }}>Look</AppText>
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <Chip key={t} label={t === 'system' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'} active={themePref === t} onPress={async () => {
+                if (t === themePref) return;
+                const restarted = await setThemePref(t);
+                if (!restarted) showToast('Saved. Close and reopen Capy to see it.');
+              }} />
+          ))}
         </View>
         <View style={styles.settingRow}>
           <AppText style={{ flex: 1 }}>Start over</AppText>

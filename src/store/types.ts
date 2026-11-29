@@ -17,6 +17,8 @@ export type Habit = {
   repeat: HabitRepeat;
   timeOfDay: TimeOfDay;
   createdOn: DayKey;
+  /** Optional reminder time for this habit (local time). */
+  reminder?: { hour: number; minute: number } | null;
 };
 
 // ───────────────────────── Focus ─────────────────────────
@@ -77,3 +79,5 @@ export type ToggleResult = {
 
 export type Mail = { id: string; from: string; text: string; gift?: string; day: DayKey; opened: boolean };
 export type QuestionAnswer = { qid: string; label: string; day: DayKey; calledBack: boolean };
+
+export type Todo = { id: string; text: string; done: boolean; createdOn: DayKey; doneOn?: DayKey };

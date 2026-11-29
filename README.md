@@ -145,3 +145,16 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - **Mochi's wish**: each week he dreams about one shop item ("Mochi's wish" badge, first in the shop). Buying it gets a special reaction.
 - **The island on more screens**: onboarding starts on the foggy sandbar; the reward screen shows Mochi in his spring.
 - Hand-drawn tab icons; rounded Fredoka font for titles and big numbers.
+
+## Pre-launch features
+
+- **Backup & restore** (`src/lib/backup.ts`): Journey → "Keep your island safe" saves a .json (share to Drive/WhatsApp); "Restore" or onboarding's "Coming back?" link brings it back.
+- **Per-habit reminders**: habit editor → Reminder (15-min steps). Synced in `_layout` whenever habits change.
+- **Focus running notification**: a quiet sticky note with the end time while the app is in the background.
+- **Stats**: Journey calendar heatmap; tap a habit (or long-press → See stats) for `/habit-stats` (streaks, totals, 30/90-day consistency, its own calendar).
+- **Pomodoro breaks**: reward screen → "Take a 5-minute break" (`/break`), then "Another round". Length in Journey.
+- **Reorder habits**: Habits tab → ⇅ → drag the handle.
+- **Daily challenge** (`src/data/challenges.ts`): one bonus goal a day, checked automatically.
+- **To-do list**: Habits tab → To-do. 2 oranges each, max 5/day.
+- **Dark mode**: Journey → Look (Auto / Light / Dark). Colours are picked at startup (`src/theme/mode.ts`), so switching restarts the app.
+- **Android widget** (`src/widget/`): "Capy · Today" home-screen widget. Needs a development/production build (not Expo Go).

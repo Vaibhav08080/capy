@@ -22,7 +22,7 @@ export function TopBar({ title, light }: { title?: string; light?: boolean }) {
         accessibilityRole="button"
         accessibilityLabel="Open your journey"
         onPress={() => router.push('/journey')}
-        style={[styles.avatar, light && { backgroundColor: 'rgba(255,251,243,0.9)' }]}
+        style={[styles.avatar, light && { backgroundColor: colors.cream }]}
       >
         <View style={{ marginTop: -4 }}>
           <Mochi size={68} still showOrange={false} />
@@ -46,7 +46,7 @@ export function TopBar({ title, light }: { title?: string; light?: boolean }) {
 function LevelPill({ light }: { light?: boolean }) {
   const { level, progress } = useLevel();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Level ${level}`} onPress={() => router.push('/journey')} style={[styles.level, light && { backgroundColor: 'rgba(255,251,243,0.92)' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Level ${level}`} onPress={() => router.push('/journey')} style={[styles.level, light && { backgroundColor: colors.cream }]}>
       <AppText variant="label" style={{ fontVariant: ['tabular-nums'] }}>
         Lv {level}
       </AppText>

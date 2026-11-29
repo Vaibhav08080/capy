@@ -17,7 +17,7 @@ import { MiniOnsen } from '@/components/island/MiniOnsen';
 import { PushButton } from '@/components/PushButton';
 import { IconButton } from '@/components/ui';
 import { formatClock } from '@/lib/dates';
-import { cancelFocusDone, scheduleFocusDone } from '@/lib/reminders';
+import { cancelFocusDone, hideRunningSession, scheduleFocusDone } from '@/lib/reminders';
 import { playSound, setRain } from '@/lib/sound';
 import { mochiReact } from '@/store/mochiBus';
 import type { ActiveSession } from '@/store/types';
@@ -45,6 +45,7 @@ export default function SessionScreen() {
   useEffect(() => {
     if (session) return;
     cancelFocusDone();
+    hideRunningSession();
     if (finished.current) playSound('chime');
     if (finished.current) router.replace('/reward');
     else if (router.canGoBack()) router.back();
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   end: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
-  disc: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: '#D9F3EF' },
+  disc: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: colors.tealSoft },
   pool: { position: 'absolute', top: 30, alignItems: 'center', transform: [{ scale: 1.18 }] },
   clock: { position: 'absolute', bottom: 40, fontFamily: fonts.roundBold, fontSize: 46, lineHeight: 54, color: colors.text, fontVariant: ['tabular-nums'] },
 });

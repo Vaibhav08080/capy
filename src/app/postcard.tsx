@@ -75,7 +75,7 @@ export default function PostcardScreen() {
       <View style={styles.center}>
         <Animated.View style={[styles.card, cardStyle]}>
           <View style={styles.cardTop}>
-            <AppText variant="label" color={colors.orangeText}>
+            <AppText variant="label" color="#A35010">
               From: {card.from}
             </AppText>
             <Animated.View style={[styles.stamp, stampStyle]}>
@@ -84,7 +84,7 @@ export default function PostcardScreen() {
           </View>
           <View style={styles.lines}>
             {card.text.split('\n').map((line, i) => (
-              <AppText key={i} variant="body" style={styles.handwriting}>
+              <AppText key={i} variant="body" color="#3B2F2A" style={styles.handwriting}>
                 {line}
               </AppText>
             ))}
@@ -113,7 +113,7 @@ export default function PostcardScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#E9F6F4', paddingHorizontal: space.margin },
+  root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.margin },
   center: { flex: 1, justifyContent: 'center', gap: space.lg },
   card: {
     backgroundColor: '#FFF9EE',

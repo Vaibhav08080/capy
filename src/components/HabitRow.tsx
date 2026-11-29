@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
   check: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.green },
-  checkOff: { borderWidth: 2.5, borderColor: colors.sandDeep, backgroundColor: colors.white },
+  checkOff: { borderWidth: 2.5, borderColor: colors.sandDeep, backgroundColor: colors.surface },
 });

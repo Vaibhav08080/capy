@@ -37,6 +37,7 @@ import Animated, {
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { AppText } from '@/components/AppText';
+import { colors } from '@/theme';
 import { getFriend } from '@/data/friends';
 import { feedback } from '@/lib/feedback';
 import { playSound } from '@/lib/sound';
@@ -764,7 +765,7 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
     <Animated.View pointerEvents={interactive ? 'box-none' : 'none'} style={[{ position: 'absolute', left: x * width - size / 2, top: y * height - size * 0.95 }, style]}>
       {talking && (
         <View pointerEvents="none" style={[styles.friendBubble, { bottom: size * 1.02, left: size / 2 - 80 }]}>
-          <AppText variant="caption" color="#7A6B60" style={{ textAlign: 'center' }}>
+          <AppText variant="caption" color={colors.textSoft} style={{ textAlign: 'center' }}>
             {friend.name.toUpperCase()}
           </AppText>
           <AppText variant="caption" style={{ textAlign: 'center' }}>
@@ -786,9 +787,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#FFFBF3',
+    backgroundColor: colors.cream,
     borderWidth: 1.5,
-    borderColor: '#E9D6B8',
+    borderColor: colors.border,
   },
 });
 

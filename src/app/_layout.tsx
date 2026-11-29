@@ -14,14 +14,18 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { isDark } from '@/theme/colors';
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { RewardLayer } from '@/components/fx/RewardLayer';
 import { showToast, ToastHost } from '@/components/Toast';
 import { useHydrated } from '@/store/selectors';
-import { cancelFocusDone, scheduleDailyReminder } from '@/lib/reminders';
+import { playSound } from '@/lib/sound';
+import { updateWidget } from '@/widget/update';
+import { mochiReact } from '@/store/mochiBus';
+import { cancelFocusDone, hideRunningSession, scheduleDailyReminder, showRunningSession, syncHabitReminders } from '@/lib/reminders';
 import { msUntilMidnight, refreshToday } from '@/store/clock';
 import { elapsedSeconds, sessionIsOver, useGameStore } from '@/store/useGameStore';
 import { colors } from '@/theme';
@@ -41,7 +45,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? "light" : "dark"} />
       <AppLifecycle />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" />
@@ -52,6 +56,7 @@ export default function RootLayout() {
         <Stack.Screen name="decorate" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="story" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="postcard" options={{ animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="break" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="journey" options={{ animation: 'slide_from_left' }} />
         <Stack.Screen name="habit-editor" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
@@ -100,8 +105,16 @@ function AppLifecycle() {
     const st0 = useGameStore.getState();
     if (st0.reminderHour !== null) scheduleDailyReminder(st0.reminderHour, st0.capyName);
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') check();
-      else if (st === 'background' && useGameStore.getState().activeSession?.strict) useGameStore.getState().markBackgrounded(Date.now());
+      if (st === 'active') {
+        hideRunningSession();
+        check();
+      } else if (st === 'background') {
+        const g = useGameStore.getState();
+        const a = g.activeSession;
+        if (a?.strict) g.markBackgrounded(Date.now());
+        // a quiet note with the end time while you're away from the app
+        if (a) showRunningSession(g.capyName, a.mode === 'timer' ? Math.max(0, a.plannedSeconds - elapsedSeconds(a)) : null, !!a.pausedAt);
+      }
     });
     // wake up at local midnight
     let midnight: ReturnType<typeof setTimeout>;
@@ -117,6 +130,39 @@ function AppLifecycle() {
       clearTimeout(midnight);
     };
   }, []);
+
+  // daily challenge: checked whenever something that could finish it changes
+  useEffect(() => {
+    const check = () => {
+      const st = useGameStore.getState();
+      if (!st.hasOnboarded) return;
+      const paid = st.checkChallenge();
+      if (paid > 0) {
+        playSound('chime');
+        mochiReact('excited');
+        showToast(`Daily challenge done! ${paid} oranges washed up.`);
+      }
+    };
+    check();
+    return useGameStore.subscribe((st, prev) => {
+      if (st.completions !== prev.completions || st.sessions !== prev.sessions || st.lastPetDay !== prev.lastPetDay || st.answers !== prev.answers || st.todos !== prev.todos) check();
+    });
+  }, []);
+
+  // Android home-screen widget: redraw when today's progress changes
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    return useGameStore.subscribe((st, prev) => {
+      if (st.completions !== prev.completions || st.habits !== prev.habits || st.skips !== prev.skips) setTimeout(updateWidget, 600); // after the save is written
+    });
+  }, []);
+
+  // keep each habit's reminder scheduled (re-done whenever habits change)
+  const habits = useGameStore((s) => s.habits);
+  useEffect(() => {
+    if (habits.some((h) => h.reminder)) syncHabitReminders(habits);
+    else syncHabitReminders([]);
+  }, [habits]);
 
   // re-check on navigation (e.g. leaving the session screen after the time ran out)
   useEffect(() => {

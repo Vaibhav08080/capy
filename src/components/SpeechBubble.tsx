@@ -25,6 +25,6 @@ export function SpeechBubble({ text, left, top, maxWidth }: { text: string; left
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  bubble: { flexShrink: 1, backgroundColor: colors.white, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, ...softShadow },
-  tail: { width: 12, height: 12, backgroundColor: colors.white, transform: [{ rotate: '45deg' }], marginRight: -7, zIndex: 1 },
+  bubble: { flexShrink: 1, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, ...softShadow },
+  tail: { width: 12, height: 12, backgroundColor: colors.surface, transform: [{ rotate: '45deg' }], marginRight: -7, zIndex: 1 },
 });

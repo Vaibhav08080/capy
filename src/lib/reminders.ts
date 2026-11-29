@@ -80,3 +80,81 @@ export function cancelFocusDone() {
   if (Platform.OS === 'web') return;
   Notifications.cancelScheduledNotificationAsync(FOCUS_ID).catch(() => {});
 }
+
+// ───────── per-habit reminders ─────────
+
+const HABIT_PREFIX = 'capy-habit-';
+
+type HabitLike = { id: string; name: string; reminder?: { hour: number; minute: number } | null; repeat: { type: string; weekdays?: number[] } };
+
+const HABIT_LINES = [
+  (h: string) => `Time for ${h}? Even a tiny bit counts.`,
+  (h: string) => `${h} o'clock. I'll be in the spring, cheering quietly.`,
+  (h: string) => `Psst. ${h}. Then come say hi.`,
+];
+
+/**
+ * Re-schedule every habit's reminder (cheap, and keeps things simple).
+ * Daily habits on chosen weekdays get one weekly notification per weekday; others get a daily one.
+ */
+export async function syncHabitReminders(habits: HabitLike[]) {
+  if (Platform.OS === 'web') return;
+  setup();
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(scheduled.filter((n) => n.identifier.startsWith(HABIT_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+    for (const h of habits) {
+      if (!h.reminder) continue;
+      const { hour, minute } = h.reminder;
+      const body = HABIT_LINES[h.name.length % HABIT_LINES.length](h.name);
+      const days = h.repeat.type === 'daily' && h.repeat.weekdays && h.repeat.weekdays.length < 7 ? h.repeat.weekdays : null;
+      if (days) {
+        for (const wd of days) {
+          await Notifications.scheduleNotificationAsync({
+            identifier: `${HABIT_PREFIX}${h.id}-${wd}`,
+            content: { title: h.name, body },
+            // our weekdays: 0 = Mon … 6 = Sun → expo: 1 = Sun … 7 = Sat
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: ((wd + 1) % 7) + 1, hour, minute, channelId: 'gentle' },
+          });
+        }
+      } else {
+        await Notifications.scheduleNotificationAsync({
+          identifier: `${HABIT_PREFIX}${h.id}`,
+          content: { title: h.name, body },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: 'gentle' },
+        });
+      }
+    }
+  } catch {}
+}
+
+// ───────── "focus running" notification (when you leave the app mid-session) ─────────
+
+const RUNNING_ID = 'capy-running';
+
+/** Shows a quiet, sticky note with the end time while the app is in the background. */
+export async function showRunningSession(name: string, secondsLeft: number | null, paused: boolean) {
+  if (Platform.OS === 'web') return;
+  setup();
+  try {
+    const ends = secondsLeft !== null ? new Date(Date.now() + secondsLeft * 1000) : null;
+    const time = ends ? ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    await Notifications.scheduleNotificationAsync({
+      identifier: RUNNING_ID,
+      content: {
+        title: paused ? `${name} is waiting (paused)` : `${name} is soaking with you`,
+        body: paused ? 'Your focus session is paused. Tap to come back.' : ends ? `Focus ends at ${time} · ${Math.ceil(secondsLeft! / 60)} min left` : 'Stopwatch running. Tap to come back.',
+        sticky: true,
+        autoDismiss: false,
+        priority: Notifications.AndroidNotificationPriority.LOW,
+      },
+      trigger: null,
+    });
+  } catch {}
+}
+
+export function hideRunningSession() {
+  if (Platform.OS === 'web') return;
+  Notifications.dismissNotificationAsync(RUNNING_ID).catch(() => {});
+  Notifications.cancelScheduledNotificationAsync(RUNNING_ID).catch(() => {});
+}

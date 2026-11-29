@@ -12,6 +12,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { clampToIsland } from '@/lib/islandGeometry';
 import { rollNewFriend } from '@/data/friends';
+import { challengeFor, getChallenge } from '@/data/challenges';
 import { islandEvent } from '@/data/events';
 import { nextPostcard } from '@/data/postcards';
 import { CHAPTERS, nextChapter, type StoryProgress } from '@/data/story';
@@ -30,8 +31,10 @@ import {
   levelInfo,
   STOPWATCH_LIMIT_MIN,
 } from '@/lib/progress';
-import type { ActiveSession, FocusMode, FocusSession, Habit, Mail, PlacedItem, QuestionAnswer, SessionReward, ToggleResult } from './types';
+import type { ActiveSession, FocusMode, FocusSession, Habit, Mail, PlacedItem, QuestionAnswer, SessionReward, Todo, ToggleResult } from './types';
 
+const TODO_REWARD = 2;
+const TODO_DAILY_CAP = 5;
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 type GameState = {
@@ -72,6 +75,16 @@ type GameState = {
   startedDay: DayKey | null;
   /** Mochi's current wish (a shop item) and when he made it. */
   wish: { itemId: string; day: DayKey } | null;
+  lastBackupDay: DayKey | null;
+  /** Simple one-off tasks (besides habits). */
+  todos: Todo[];
+  /** Today's daily challenge, and whether it's been paid. */
+  challenge: { day: DayKey; id: string; done: boolean } | null;
+  /** Pomodoro: offer a short break after each focus session. */
+  breaks: boolean;
+  breakMinutes: number;
+  todoPaidDay: DayKey | null;
+  todoPaidToday: string[];
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -133,6 +146,17 @@ type GameActions = {
   closeDiary: () => void;
   /** Mochi picks something from the shop to dream about (a new one each week, or once granted). */
   refreshWish: () => void;
+  markBackedUp: () => void;
+  /** New order of habit ids (drag to reorder). */
+  reorderHabits: (ids: string[]) => void;
+  addTodo: (text: string) => void;
+  toggleTodo: (id: string) => { oranges: number } | null;
+  deleteTodo: (id: string) => void;
+  clearDoneTodos: () => void;
+  /** Make sure today has a challenge; pays it once its goal is met. Returns oranges paid now (0 if none). */
+  checkChallenge: () => number;
+  setBreaks: (on: boolean) => void;
+  setBreakMinutes: (m: number) => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -183,6 +207,13 @@ const initialState = (): GameState => ({
   awayToday: 0,
   startedDay: null,
   wish: null,
+  lastBackupDay: null,
+  todos: [],
+  challenge: null,
+  breaks: true,
+  breakMinutes: 5,
+  todoPaidDay: null,
+  todoPaidToday: [],
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -319,6 +350,63 @@ export const useGameStore = create<GameState & GameActions>()(
       answerQuestion: (qid, label) => set((s) => ({ answers: [...s.answers, { qid, label, day: todayKey(), calledBack: false }] })),
       markCalledBack: (qid) => set((s) => ({ answers: s.answers.map((a) => (a.qid === qid ? { ...a, calledBack: true } : a)) })),
       closeDiary: () => set({ diaryClosedDay: todayKey() }),
+      markBackedUp: () => set({ lastBackupDay: todayKey() }),
+      reorderHabits: (ids) =>
+        set((s) => {
+          const byId = new Map(s.habits.map((h) => [h.id, h]));
+          const ordered = ids.map((id) => byId.get(id)).filter((h): h is Habit => !!h);
+          const rest = s.habits.filter((h) => !ids.includes(h.id));
+          return { habits: [...ordered, ...rest] };
+        }),
+      addTodo: (text) => {
+        const t = text.trim();
+        if (!t) return;
+        set((s) => ({ todos: [...s.todos, { id: makeId(), text: t.slice(0, 80), done: false, createdOn: todayKey() }] }));
+      },
+      toggleTodo: (id) => {
+        const s = get();
+        const todo = s.todos.find((x) => x.id === id);
+        if (!todo) return null;
+        const today = todayKey();
+        if (todo.done) {
+          // un-ticking takes the orange back only if it was paid today
+          const refund = todo.doneOn === today && s.todoPaidToday.includes(id) ? TODO_REWARD : 0;
+          set({
+            todos: s.todos.map((x) => (x.id === id ? { ...x, done: false, doneOn: undefined } : x)),
+            oranges: s.oranges - refund,
+            todoPaidToday: s.todoPaidToday.filter((x) => x !== id),
+          });
+          return { oranges: -refund };
+        }
+        // small reward, max 5 paid to-dos a day (so it can't be farmed)
+        const paidToday = s.todoPaidDay === today ? s.todoPaidToday : [];
+        const pay = paidToday.length < TODO_DAILY_CAP ? TODO_REWARD : 0;
+        set({
+          todos: s.todos.map((x) => (x.id === id ? { ...x, done: true, doneOn: today } : x)),
+          oranges: s.oranges + pay,
+          todoPaidDay: today,
+          todoPaidToday: pay ? [...paidToday, id] : paidToday,
+        });
+        return { oranges: pay };
+      },
+      deleteTodo: (id) => set((s) => ({ todos: s.todos.filter((x) => x.id !== id) })),
+      clearDoneTodos: () => set((s) => ({ todos: s.todos.filter((x) => !x.done) })),
+      checkChallenge: () => {
+        const s = get();
+        const today = todayKey();
+        let ch = s.challenge;
+        if (!ch || ch.day !== today) {
+          ch = { day: today, id: challengeFor(today, s).id, done: false };
+          set({ challenge: ch });
+        }
+        if (ch.done) return 0;
+        const def = getChallenge(ch.id);
+        if (!def || !def.done(get(), today)) return 0;
+        set({ challenge: { ...ch, done: true }, oranges: get().oranges + def.reward });
+        return def.reward;
+      },
+      setBreaks: (on) => set({ breaks: on }),
+      setBreakMinutes: (m) => set({ breakMinutes: Math.max(1, Math.min(30, m)) }),
       refreshWish: () => {
         const s = get();
         const today = todayKey();

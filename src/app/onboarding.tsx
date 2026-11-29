@@ -18,6 +18,8 @@ import { PushButton } from '@/components/PushButton';
 import { GOALS, HABIT_TEMPLATES, suggestHabits, type GoalId } from '@/data/habitPresets';
 import { HabitArt } from '@/components/HabitArt';
 import { IslandScene } from '@/components/island/IslandScene';
+import { showToast } from '@/components/Toast';
+import { importBackup } from '@/lib/backup';
 import { feedback } from '@/lib/feedback';
 import { mochiReact } from '@/store/mochiBus';
 import type { Habit } from '@/store/types';
@@ -95,6 +97,19 @@ export default function Onboarding() {
               setStep(1);
             }}
           />
+          <Pressable
+            accessibilityRole="button"
+            style={{ alignSelf: 'center', padding: 12 }}
+            onPress={async () => {
+              const r = await importBackup();
+              if (r.message) showToast(r.message);
+              if (r.ok) router.replace('/');
+            }}
+          >
+            <AppText variant="label" color={colors.textMuted}>
+              Coming back? Restore from a backup
+            </AppText>
+          </Pressable>
         </Animated.View>
       )}
 
@@ -213,10 +228,10 @@ const styles = StyleSheet.create({
   islandCard: { borderRadius: radius.xl, overflow: 'hidden' },
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   goal: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 56, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.border },
-  goalOn: { backgroundColor: '#FFE9CF', borderColor: colors.orange },
+  goalOn: { backgroundColor: colors.orangeSoft, borderColor: colors.orange },
   habitCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 14, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.border },
-  habitCardOn: { borderColor: colors.orange, backgroundColor: '#FFF3E3' },
-  tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.sandDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  habitCardOn: { borderColor: colors.orange, backgroundColor: colors.orangeSoft },
+  tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.sandDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   tickOn: { backgroundColor: colors.green, borderColor: colors.green },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sandDeep },

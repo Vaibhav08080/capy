@@ -20,6 +20,8 @@ import { colors, fonts, radius, space } from '@/theme';
 export default function RewardScreen() {
   const insets = useSafeAreaInsets();
   const reward = useGameStore((s) => s.lastReward);
+  const breaks = useGameStore((s) => s.breaks);
+  const breakMinutes = useGameStore((s) => s.breakMinutes);
   const intention = useGameStore((s) => s.sessions.find((x) => x.id === s.lastReward?.sessionId)?.intention?.trim());
   const capyName = useGameStore((s) => s.capyName);
   const firstFocus = useGameStore((s) => !s.firsts.firstFocus);
@@ -83,7 +85,7 @@ export default function RewardScreen() {
         )}
         <View ref={mochiRef} collapsable={false}>
           <View style={{ alignItems: 'center', justifyContent: 'center', width: 230, height: 200 }}>
-            <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: '#D9F3EF' }} />
+            <View style={{ position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: colors.tealSoft }} />
             <MiniOnsen mood="happy" />
           </View>
         </View>
@@ -126,6 +128,18 @@ export default function RewardScreen() {
         </Pressable>
       )}
       <PushButton label={reward.newFriendId ? 'Meet the visitor' : 'Back to the spring'} onPress={next} />
+      {breaks && !reward.newFriendId && (
+        <PushButton
+          label={`Take a ${breakMinutes}-minute break`}
+          icon="coffee-outline"
+          variant="cream"
+          style={{ marginTop: space.sm }}
+          onPress={() => {
+            if (note.trim()) useGameStore.getState().addSessionNote(reward.sessionId, note.trim());
+            router.replace('/break');
+          }}
+        />
+      )}
     </View>
   );
 }

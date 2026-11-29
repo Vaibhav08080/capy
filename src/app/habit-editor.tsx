@@ -3,7 +3,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -12,6 +12,7 @@ import { showToast } from '@/components/Toast';
 import { IconButton, SectionTitle, Segmented } from '@/components/ui';
 import { HABIT_EMOJIS, HABIT_TEMPLATES, HABIT_TINTS } from '@/data/habitPresets';
 import { WEEKDAY_LETTERS } from '@/lib/dates';
+import { askPermission } from '@/lib/reminders';
 import type { HabitRepeat, TimeOfDay } from '@/store/types';
 import { useGameStore } from '@/store/useGameStore';
 import { colors, fonts, radius, space } from '@/theme';
@@ -34,6 +35,9 @@ export default function HabitEditor() {
   const [perWeek, setPerWeek] = useState(r?.type === 'perWeek' ? r.timesPerWeek : 3);
   const [everyN, setEveryN] = useState(r?.type === 'everyN' ? r.n : 2);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(existing?.timeOfDay ?? 'morning');
+  const [reminderOn, setReminderOn] = useState(!!existing?.reminder);
+  const [remHour, setRemHour] = useState(existing?.reminder?.hour ?? (timeOfDay === 'night' ? 21 : timeOfDay === 'afternoon' ? 14 : 8));
+  const [remMin, setRemMin] = useState(existing?.reminder?.minute ?? 0);
 
   const canSave = name.trim().length > 0 && (freq !== 'days' || weekdays.length > 0);
 
@@ -41,12 +45,18 @@ export default function HabitEditor() {
     if (!canSave) return;
     const repeat: HabitRepeat =
       freq === 'days' ? { type: 'daily', weekdays } : freq === 'perWeek' ? { type: 'perWeek', timesPerWeek: perWeek } : { type: 'everyN', n: everyN };
-    const data = { name: name.trim(), emoji, tint, repeat, timeOfDay };
+    const data = { name: name.trim(), emoji, tint, repeat, timeOfDay, reminder: reminderOn ? { hour: remHour, minute: remMin } : null };
     if (existing) updateHabit(existing.id, data);
     else addHabit(data);
     showToast(existing ? 'Got it.' : `Planted ${data.name}. I'll keep an eye on it.`);
     router.back();
   };
+
+  function stepTime(delta: number) {
+    const total = (remHour * 60 + remMin + delta + 24 * 60) % (24 * 60);
+    setRemHour(Math.floor(total / 60));
+    setRemMin(total % 60);
+  }
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -165,10 +175,45 @@ export default function HabitEditor() {
           ]}
         />
 
+        <SectionTitle>Reminder</SectionTitle>
+        <View style={styles.reminderRow}>
+          <View style={{ flex: 1 }}>
+            <AppText>Remind me</AppText>
+            <AppText variant="caption" color={colors.textMuted}>
+              A gentle note from Mochi at this time
+            </AppText>
+          </View>
+          <Switch
+            value={reminderOn}
+            onValueChange={async (on) => {
+              if (on && Platform.OS !== 'web' && !(await askPermission())) {
+                showToast('Let me send notes first: Settings → Notifications.');
+                return;
+              }
+              setReminderOn(on);
+            }}
+            trackColor={{ false: colors.sandDeep, true: colors.tealDark }}
+            thumbColor={colors.white}
+          />
+        </View>
+        {reminderOn && (
+          <View style={styles.timeRow}>
+            <IconButton icon="minus" label="Earlier" size={36} onPress={() => stepTime(-15)} />
+            <AppText style={styles.time}>{formatTime(remHour, remMin)}</AppText>
+            <IconButton icon="plus" label="Later" size={36} onPress={() => stepTime(15)} />
+          </View>
+        )}
+
         <PushButton label={existing ? 'Save' : 'Plant habit'} onPress={save} disabled={!canSave} style={{ marginTop: space.xl }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+function formatTime(h: number, m: number) {
+  const ampm = h < 12 ? 'am' : 'pm';
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return `${hh}:${String(m).padStart(2, '0')} ${ampm}`;
 }
 
 function Stepper({ value, min, max, prefix, suffix, onChange }: { value: number; min: number; max: number; prefix?: string; suffix: string; onChange: (n: number) => void }) {
@@ -197,6 +242,9 @@ const styles = StyleSheet.create({
   tintOn: { borderWidth: 3, borderColor: colors.brownDark },
   emojis: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   emoji: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.cream, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.border },
+  timeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10, backgroundColor: colors.cream, borderRadius: radius.md, padding: 8, borderWidth: 1, borderColor: colors.border },
+  time: { flex: 1, textAlign: 'center', fontFamily: fonts.roundBold, fontSize: 26, lineHeight: 32, color: colors.text },
   weekdays: { flexDirection: 'row', justifyContent: 'space-between' },
   weekday: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.creamMid, alignItems: 'center', justifyContent: 'center' },
   weekdayOn: { backgroundColor: colors.brownDark },

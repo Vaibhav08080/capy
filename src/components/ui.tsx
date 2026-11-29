@@ -127,5 +127,5 @@ const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.lg, marginBottom: space.sm },
   segTrack: { flexDirection: 'row', backgroundColor: colors.creamMid, borderRadius: radius.full, padding: 4 },
   seg: { flex: 1, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: colors.white },
+  segOn: { backgroundColor: colors.surface },
 });

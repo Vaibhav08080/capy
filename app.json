@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFF8F1",
     "ios": {
       "supportsTablet": false
@@ -33,6 +33,31 @@
           "image": "./assets/adaptive-icon.png",
           "imageWidth": 180,
           "backgroundColor": "#FFF8F1"
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "CapyToday",
+              "label": "Capy \u00b7 Today",
+              "description": "Mochi and today's small things",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview.png"
+            }
+          ]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#EB8A2F"
         }
       ]
     ],

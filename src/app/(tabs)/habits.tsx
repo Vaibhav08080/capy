@@ -11,10 +11,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionSheet } from '@/components/ActionSheet';
 import { AppText } from '@/components/AppText';
 import { HabitRow } from '@/components/HabitRow';
+import { ReorderList } from '@/components/ReorderList';
+import { TodoList } from '@/components/TodoList';
 import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
 import { TopBar } from '@/components/TopBar';
-import { IconButton, ProgressRing } from '@/components/ui';
+import { IconButton, ProgressRing, Segmented } from '@/components/ui';
 import { TIME_OF_DAY_SECTIONS } from '@/data/habitPresets';
 import { addDays, formatLongDate, fromDayKey, weekOf, WEEKDAY_LETTERS, type DayKey } from '@/lib/dates';
 import { BACKFILL_DAYS, describeRepeat, habitStreak, isHabitOpen, weeklyCount } from '@/lib/progress';
@@ -30,6 +32,9 @@ export default function HabitsScreen() {
   const today = useToday();
   const [day, setDay] = useState<DayKey>(today);
   const [weekAnchor, setWeekAnchor] = useState<DayKey>(today);
+  const [mode, setMode] = useState<'habits' | 'todo'>('habits');
+  const [reordering, setReordering] = useState(false);
+  const openTodos = useGameStore((s) => s.todos.filter((t) => !t.done).length);
   // when midnight passes, follow along if you were looking at "today"
   const prevToday = useRef(today);
   useEffect(() => {
@@ -74,6 +79,37 @@ export default function HabitsScreen() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: TAB_BAR_SPACE + insets.bottom, paddingHorizontal: space.margin }} showsVerticalScrollIndicator={false}>
         <TopBar title="Habits" />
+        <View style={{ marginTop: 4 }}>
+          <Segmented<'habits' | 'todo'>
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              setReordering(false);
+            }}
+            options={[
+              { value: 'habits', label: 'Habits' },
+              { value: 'todo', label: openTodos ? `To-do · ${openTodos}` : 'To-do' },
+            ]}
+          />
+        </View>
+
+        {mode === 'todo' ? (
+          <TodoList />
+        ) : reordering ? (
+          <>
+            <View style={[styles.dayHeader, { marginTop: space.lg }]}>
+              <View style={{ flex: 1 }}>
+                <AppText variant="headline">Reorder habits</AppText>
+                <AppText variant="caption" color={colors.textSoft}>
+                  Drag the handle up or down
+                </AppText>
+              </View>
+              <IconButton icon="check" label="Done" bg={colors.orange} color={colors.onOrange} onPress={() => setReordering(false)} />
+            </View>
+            <ReorderList habits={habits} onChange={(ids) => useGameStore.getState().reorderHabits(ids)} />
+          </>
+        ) : (
+        <>
 
         {/* week strip */}
         <View style={styles.weekRow}>
@@ -121,7 +157,10 @@ export default function HabitsScreen() {
               </AppText>
             )}
           </View>
-          <IconButton icon="plus" label="Add habit" bg={colors.orange} color={colors.text} onPress={() => router.push('/habit-editor')} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {habits.length > 1 && <IconButton icon="swap-vertical" label="Reorder habits" bg={colors.creamMid} onPress={() => setReordering(true)} />}
+            <IconButton icon="plus" label="Add habit" bg={colors.orange} color={colors.onOrange} onPress={() => router.push('/habit-editor')} />
+          </View>
         </View>
 
         {habits.length === 0 ? (
@@ -164,6 +203,8 @@ export default function HabitsScreen() {
             );
           })
         )}
+        </>
+        )}
       </ScrollView>
 
       <ActionSheet
@@ -173,6 +214,7 @@ export default function HabitsScreen() {
         actions={
           menuFor
             ? [
+                { label: 'See stats', icon: 'chart-box-outline', onPress: () => router.push({ pathname: '/habit-stats', params: { id: menuFor.id } }) },
                 { label: 'Edit habit', icon: 'pencil-outline', onPress: () => router.push({ pathname: '/habit-editor', params: { id: menuFor.id } }) },
                 {
                   label: skips[day]?.includes(menuFor.id) ? 'Not resting after all' : 'Rest day (streak stays safe)',
