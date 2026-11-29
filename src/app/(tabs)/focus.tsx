@@ -3,7 +3,8 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { askOnceForFocus } from '@/lib/reminders';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
@@ -33,9 +34,11 @@ export default function FocusSetup() {
     feedback.tap();
     useGameStore.getState().startSession({ intention, mode, minutes, strict });
     router.push('/session');
+    askOnceForFocus();
   };
 
   return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1 }}>
     <ScrollView
       style={styles.root}
       contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top, paddingBottom: TAB_BAR_SPACE + insets.bottom }}
@@ -119,6 +122,7 @@ export default function FocusSetup() {
         <PushButton label={mode === 'timer' ? `Start · ${minutes} min` : 'Start stopwatch'} icon="play" onPress={start} />
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

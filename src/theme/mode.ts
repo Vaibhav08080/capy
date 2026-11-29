@@ -46,6 +46,12 @@ export async function setThemePref(pref: ThemePref): Promise<boolean> {
     await Updates.reloadAsync();
     return true;
   } catch {
+    if (__DEV__) {
+      try {
+        require('react-native').DevSettings.reload();
+        return true;
+      } catch {}
+    }
     // restart not possible right now: the new look applies next time the app opens
     return false;
   }

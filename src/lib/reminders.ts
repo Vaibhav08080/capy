@@ -43,6 +43,19 @@ export async function askPermission(): Promise<boolean> {
 }
 
 /**
+ * Asked once, the first time a focus session starts, so the
+ * "session's done" and running-timer notes can show. Never nags again.
+ */
+export async function askOnceForFocus() {
+  if (Platform.OS === 'web') return;
+  setup();
+  try {
+    const cur = await Notifications.getPermissionsAsync();
+    if (cur.status === 'undetermined' && cur.canAskAgain) await Notifications.requestPermissionsAsync();
+  } catch {}
+}
+
+/**
  * hour = 0..23, or null to turn the daily nudge off.
  * One weekly note per weekday, each with its own line, so it isn't the same text every day.
  */

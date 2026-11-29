@@ -158,3 +158,15 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - **To-do list**: Habits tab → To-do. 2 oranges each, max 5/day.
 - **Dark mode**: Journey → Look (Auto / Light / Dark). Colours are picked at startup (`src/theme/mode.ts`), so switching restarts the app.
 - **Android widget** (`src/widget/`): "Capy · Today" home-screen widget. Needs a development/production build (not Expo Go).
+
+## Launch prep
+
+- `eas.json`: `preview` (installable APK for testing) and `production` (.aab, versionCode auto-increments, remote app version)
+- Android package: `com.vaibhav08080.capy`
+- Permissions: only notifications, vibrate, boot (for reminders). Microphone, storage, media, overlay and media-playback foreground service are blocked
+- Notification icon + Android 13 themed (monochrome) icon
+- Notification permission is asked once, on the first focus session
+- Keyboard no longer covers inputs on Focus, Reward and Onboarding
+- All dependency versions pinned
+- Privacy policy: `docs/index.html` (GitHub Pages from `/docs`)
+- Store kit: `store/LISTING.md`, icon, feature graphic and 7 screenshots in `store/`

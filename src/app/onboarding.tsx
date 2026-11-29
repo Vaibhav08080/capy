@@ -5,7 +5,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -68,7 +68,7 @@ export default function Onboarding() {
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }]}>
       {/* progress dots */}
       <View style={styles.dots}>
         {[0, 1, 2, 3, 4].map((i) => (
@@ -219,7 +219,7 @@ export default function Onboarding() {
           <PushButton label={checked ? 'See my island' : "I'll do it later"} variant={checked ? 'orange' : 'cream'} onPress={() => router.replace('/')} />
         </Animated.View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
