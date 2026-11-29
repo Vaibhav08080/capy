@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;700;800;900&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}*{-webkit-tap-highlight-color:transparent;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-fixed": "#2e1500", "surface": "#fff8f1", "on-primary": "#ffffff", "primary": "#7c5331", "secondary": "#8f4e00", "secondary-fixed": "#ffdcc2", "surface-container-low": "#fff2db", "secondary-fixed-dim": "#ffb77a", "surface-tint": "#7f5534", "inverse-primary": "#f3bb92", "tertiary-fixed-dim": "#6dd7d1", "surface-container-highest": "#f0e1c3", "on-primary-container": "#fffbff", "inverse-surface": "#38301b", "surface-container-high": "#f6e7c9", "tertiary-container": "#00827e", "on-surface-variant": "#51443c", "primary-container": "#986b47", "on-secondary-fixed-variant": "#6d3a00", "primary-fixed-dim": "#f3bb92", "outline-variant": "#d5c3b8", "on-secondary-container": "#6b3900", "surface-container": "#fcecce", "on-tertiary-container": "#f3fffd", "surface-bright": "#fff8f1", "on-primary-fixed": "#2f1400", "surface-variant": "#f0e1c3", "primary-fixed": "#ffdcc4", "on-primary-fixed-variant": "#643e1f", "on-tertiary-fixed": "#00201e", "on-tertiary-fixed-variant": "#00504d", "on-tertiary": "#ffffff", "secondary-container": "#fc9d41", "outline": "#83746b", "on-secondary": "#ffffff", "tertiary-fixed": "#8af4ee", "surface-dim": "#e7d9bb", "on-background": "#221b08", "surface-container-lowest": "#ffffff", "on-error": "#ffffff", "background": "#fff8f1", "error-container": "#ffdad6", "on-error-container": "#93000a", "on-surface": "#221b08", "inverse-on-surface": "#feefd1", "tertiary": "#006763", "error": "#ba1a1a" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-xs": "0.25rem", "space-lg": "1.25rem", "space-xl": "1.75rem", "space-sm": "0.5rem", "space-md": "0.875rem", "margin": "1.25rem", "gutter": "1rem" }, "fontFamily": { "body-lg": ["Nunito Sans"], "label-md": ["Nunito Sans"], "body-md": ["Nunito Sans"], "headline-md": ["Nunito Sans"], "label-sm": ["Nunito Sans"], "headline-sm": ["Nunito Sans"], "body-sm": ["Nunito Sans"], "display-lg": ["Nunito Sans"], "headline-lg": ["Nunito Sans"], "label-lg": ["Nunito Sans"] }, "fontSize": { "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "800" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "800" }], "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "900" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "900" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "800" }], "label-lg": ["14px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "800" }] } } } }</script></head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen relative flex flex-col selection:bg-secondary-fixed selection:text-on-secondary-fixed"><header class="fixed top-0 inset-x-0 z-50 pt-safe"><div class="h-20 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm bg-surface-container-lowest/85 backdrop-blur-xl px-space-md py-space-xs rounded-full shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><img alt="Capy Mascot Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3y1s1a9hcY9u4a-13D24TQNamWf_t5vryhABHO-9tuQRzVHJPO-XbuenCU7Zh60lSiwf_CW8t-1gP3TWHGmoIasLUwluvG8rzf__vg7O31z3nY9qJgNLusK0IN-URMxUO4KdPCiNUG6UWXmI3gRshT6Zqmog5TL5MCHwvPCrpcvXiH5pdCrJz5b3xrzolsSJeTxF342DL1RmW4xWEiBUs4AnylSyDCkgr3gzC4pXn"/><div class="flex flex-col"><span class="font-label-md text-label-md text-primary leading-none uppercase tracking-wide">Capy</span><h1 class="font-headline-sm text-headline-sm text-on-surface leading-tight">Island</h1></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1.5 bg-surface-container-lowest/85 backdrop-blur-xl px-space-md py-space-xs rounded-full shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span aria-label="Oranges" class="text-[18px] leading-none select-none">🍊</span><span class="font-label-md text-label-md text-on-surface font-bold">420</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-20 pb-28 bg-surface"><div class="flex flex-col w-full px-margin pb-10">
+<!-- Top Progress & Sanctuary Summary Banner -->
+<section class="flex flex-col gap-space-sm mb-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="text-2xl leading-none select-none">🐾</span>
+<div>
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest font-black">Sanctuary Logbook</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Capybara Club</h2>
+</div>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-low px-space-md py-1.5 rounded-full shadow-sm">
+<span class="text-sm">✨</span>
+<span class="font-label-md text-label-md text-secondary font-bold">29% Discovered</span>
+</div>
+</div>
+<!-- Progress Card -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_8px_24px_rgba(59,47,42,0.06)] relative overflow-hidden">
+<div class="flex items-baseline justify-between mb-2">
+<div class="flex items-baseline gap-1.5">
+<span class="font-display-lg text-headline-lg text-primary font-black">7</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-bold">/ 24 friends found</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-bold bg-surface-container-high px-2 py-0.5 rounded-full">Level 3 Sanctuary</span>
+</div>
+<!-- Tactile Progress Bar -->
+<div class="w-full h-3.5 bg-surface-container rounded-full overflow-hidden p-0.5 shadow-inner relative">
+<div class="h-full bg-secondary-container rounded-full relative transition-all duration-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]" style="width: 29.1%;">
+<div class="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-surface-container-lowest shadow-sm"></div>
+</div>
+</div>
+<!-- Milestone Teaser -->
+<div class="mt-3 pt-2.5 flex items-center justify-between bg-surface-container-low/70 px-3 py-2 rounded-DEFAULT">
+<div class="flex items-center gap-2">
+<span class="text-lg leading-none">🎁</span>
+<p class="font-body-sm text-body-sm text-on-surface">Next gift at 10 friends: <span class="font-bold text-primary">Golden Onsen Basin</span></p>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-black bg-secondary-fixed px-2 py-0.5 rounded-full">3 left!</span>
+</div>
+</div>
+</section>
+<!-- Filter & Rarity Horizontal Strip -->
+<section class="mb-space-lg -mx-margin px-margin overflow-x-auto flex items-center gap-2 pb-1.5 scrollbar-none" id="rarity-filters">
+<button class="filter-pill active whitespace-nowrap px-4 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-primary text-on-primary shadow-[0_3px_0_0_#643e1f]" data-rarity="all">
+      All (24)
+    </button>
+<button class="filter-pill whitespace-nowrap px-4 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-surface-container text-on-surface shadow-[0_3px_0_0_#e7d9bb]" data-rarity="common">
+      Common (8)
+    </button>
+<button class="filter-pill whitespace-nowrap px-4 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-surface-container text-on-surface shadow-[0_3px_0_0_#e7d9bb]" data-rarity="rare">
+      Rare (6)
+    </button>
+<button class="filter-pill whitespace-nowrap px-4 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-surface-container text-on-surface shadow-[0_3px_0_0_#e7d9bb]" data-rarity="epic">
+      Epic (6)
+    </button>
+<button class="filter-pill whitespace-nowrap px-4 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-surface-container text-on-surface shadow-[0_3px_0_0_#e7d9bb]" data-rarity="legendary">
+      Legendary (4)
+    </button>
+<button class="whitespace-nowrap px-3.5 py-2 rounded-full font-label-md text-label-md transition-all active:translate-y-0.5 bg-surface-container-high text-tertiary shadow-[0_3px_0_0_#d5c3b8] flex items-center gap-1.5" id="toggle-unlocked">
+<span class="material-symbols-outlined text-[16px]">visibility</span>
+<span>Unlocked Only</span>
+</button>
+</section>
+<!-- Companion Card Grid (2-column balanced mobile layout) -->
+<main class="grid grid-cols-2 gap-3" id="companions-grid">
+<!-- 1. Sleepy Capy (Rare - Blue) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="rare" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#e0f2fe] to-[#bae6fd] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-primary shadow-sm">★ RARE</span>
+<span class="absolute top-2 right-2 text-xs font-bold text-sky-800/80 animate-pulse">z Z z</span>
+<img class="w-full h-full object-cover" data-alt="Charming storybook illustration of Sleepy Capy fast asleep curled up softly on an orange cushion, wearing a cute blue and white striped sleeping nightcap with tiny gentle floating sleep bubbles, pastel whimsical Animal Crossing aesthetic, warm soft lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9nzqPWUci9pI3r-MZu4IIRg8ypr5KvrsCdHosqVRmjpFIbbXfpog0DbT371Ic9AXC4ATlhCgBcePV24S7NDwKr7so8_GrllfF3xMk8DVkDkyut34M4MrSnf6m3mQs18u1ZI1RHKayfPfeaweOqL5cZOTHeXKYa9Z-W43PGaIca0QAbyPxbB6DOTiSEjvKYNKXYVID7aVj-zZ3Ogj8Do4Bx5FUbcyTm0ZmlZiWMJJj"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Sleepy Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">🌙 Dusk Visitor</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Day 6</span>
+</div>
+</div>
+</article>
+<!-- 2. Chef Capy (Rare - Blue) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="rare" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#e0f2fe] to-[#bae6fd] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-primary shadow-sm">★ RARE</span>
+<img class="w-full h-full object-cover" data-alt="Chubby joyful capybara chef wearing a tall puffy white baker toque hat and apron, proudly holding a wooden tasting spoon over a steaming iron pot of bubbling yuzu hot spring broth, cozy pastel game art style, warm steam particles." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCiS5EM3APByq7McVO0ABlCOyoWe4KFe2brhkwy-gRcYvhq_vTOWXSTIiZw6wpupPvIg0ovajKB3puO94Rpy3AC_uGfRvzqkxRCtlZYJVHthDZTQ2FWG0TYePkDC2PaGKsnuO3fcK2upxTWSDMEYWwlZ4laslq8lQ4yi9ygMYGRUJYkhX92DX-g3dkC7DXsXxJTdK9bZU_KInbdFQekaP5TuR1bn4IFsFipJly4QmeG"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Chef Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">🍲 Yuzu Soup Master</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 2</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Lv. 4 Visit</span>
+</div>
+</div>
+</article>
+<!-- 3. Gym Capy (Common - Neutral Slate) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="common" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#f1f5f9] to-[#e2e8f0] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-on-surface-variant shadow-sm">COMMON</span>
+<img class="w-full h-full object-cover" data-alt="Adorable determined capybara wearing a sporty red terrycloth sweatband and wristbands, lifting a cute orange miniature dumbbell with a tiny bead of sweat, soft pastel athletic background, charming hand-drawn game sticker style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD4cbykd1sWTR-_7aQ92yDqJvhAgqYRtoJfVWbhtJx05zhwAeVgz6IsPQ4W-PAGYz4BB0bqbvrsR-psNp1MyyzSGyu3np5HGjG3PZDB2ecdTFo_P-Ds1AduK_K1EE8Ycq0beQfXL9FwsoWn1X5_4FgVQB6ASU7bfiRiosyUD-S-Ydk8VcoHA5D7TmsjMs2Y_UmLpLtgEE4FxYDq-pdlBxTI4PjxLFYq6iF8gppWw7ho"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Gym Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">💪 Daily Stretch Buddy</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 5</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Day 2</span>
+</div>
+</div>
+</article>
+<!-- 4. Ninja Capy (Epic - Purple) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="epic" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#ede9fe] to-[#ddd6fe] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-primary-container shadow-sm">★★ EPIC</span>
+<img class="w-full h-full object-cover" data-alt="Sneaky and cute miniature capybara dressed in dark navy ninja cloth cowl and mask, holding a tiny ancient focus scroll with bamboo forest silhouette in background, soft glowing purple lantern mist, delightful pastel storybook illustration." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAs0SLo6FL-VzFZVEt1y6CSMEZ9P4KiUxsh_YNE3chVLkd-L7lOVOsEGkHLiZAp3DhVkmodBD7vEc1WNPTttTgRuFzzL-hJ7OOCrCJlUwIRNCFWwOfMAb2GW05vdn_Wx7JOHemR8KeerYAvb7xEgou_2m-HNBDAxltGwT-SUcuq68qw97rCJB3WPjGfjtQ_dFLbbLghEyfzJMaD28tkXGYZJ-uuumiCtRT_sFMYeJpH"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Ninja Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">🥷 45m Focus Ninja</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 4</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">500m streak</span>
+</div>
+</div>
+</article>
+<!-- 5. Astronaut Capy (Legendary - Gold) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_8px_24px_rgba(252,157,65,0.18)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="legendary" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#fef3c7] to-[#fde68a] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/95 text-secondary shadow-sm">★★★ LEGEND</span>
+<img class="w-full h-full object-cover" data-alt="Cosmic capybara floating peacefully inside a transparent spherical goldfish bowl astronaut space helmet, twinkling yellow stars, cosmic nebula clouds, tiny retro toy rocket in deep navy space, whimsical colorful Animal Crossing collectible card." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDV4cVqD1betJr4rrQhClgtimkTbiKQxX0cB4y5eqIX4aOcs2AldsUMcQf1Q55PckLZhXSguAg5S1g6X5bj6rqMSb87fdtTVXvyvkeAHsv9qTyRDW4aRVagV0fWmNpG36ysDnCsg0IoaRb31Zse0X3Q3q-i8-UkDfUNBPaj-tRYCiqSmTPl1aQqQnXNzI1XwWrKQ1g7DzIK0bycAmpnTKr8r5G4APOA20TRpt7X-Na1"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Astronaut Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-secondary font-bold bg-secondary-fixed px-2 py-0.5 rounded-full truncate">🚀 Starry Horizon</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 1</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">7-Day Streak</span>
+</div>
+</div>
+</article>
+<!-- 6. Barista Capy (Common - Neutral Slate) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="common" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#f1f5f9] to-[#e2e8f0] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-on-surface-variant shadow-sm">COMMON</span>
+<img class="w-full h-full object-cover" data-alt="Friendly capybara in a cafe barista green canvas apron holding a ceramic warm cup of hot coffee with cute capybara latte art etched on the foam, coffee beans floating around, comforting cozy morning atmosphere, pastel color palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzpfNVfYHwHzx3HI_BIcgJ3y5Qwf1qVcw1EdTDfWnD267F4Gs6WgIX6ABiMHMVqxdzujEtKOkSXHnStwVvABBnCthIAiXUrRa8druZsKV4SjK8AhmWRJjYiG-_jd7myAf9PNbn9fHY3kU_fNRC4vL8mx0a1rWFCTaN9ONtltvRjzhahTIDJf7ivKhtIONkmPETlJkA0zbgrDD1iGZ422g0bB55vwUeA-bj09yGof5B"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Barista Capy</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">☕ Morning Focus</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 6</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Day 1</span>
+</div>
+</div>
+</article>
+<!-- 7. Onsen Hermit Capy (Epic - Purple) -->
+<article class="companion-card relative flex flex-col bg-surface-container-lowest rounded-lg p-2.5 shadow-[0_6px_20px_rgba(59,47,42,0.06)] active:scale-[0.98] transition-all cursor-pointer" data-rarity="epic" data-status="unlocked">
+<div class="relative w-full aspect-square rounded-DEFAULT overflow-hidden bg-gradient-to-b from-[#ede9fe] to-[#ddd6fe] flex items-center justify-center shadow-inner">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-white/90 text-primary-container shadow-sm">★★ EPIC</span>
+<img class="w-full h-full object-cover" data-alt="Serene zen elder capybara soaking peacefully in a bubbling mineral hot spring, a folded tiny white linen towel resting on its flat head, rising aromatic mist and yuzu citrus floating in the water, calm peaceful watercolor look." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJGO71FKA5dsddmKpyBxRl5qaKV4dP2N-H5spanRTZ98AWlzn7GKo8FwluBq5hwDz2zlHPWVv4hAkHgRgoMr-1f6PFuhmJ4ExVz2u9OVvRp-01YNhenyFJ5JinFIZGDIwxIqVD-bRWAJDr9xFz--w9X3JnexIVR9Cdu9Ift_JVBuIMoGk7vbfhXlSgPNUzhzwcCUmuKZgDZsEfnAbYp9K07dNXPq3-pehUgGviCw2q"/>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Onsen Hermit</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">favorite</span>
+</div>
+<div class="mt-1 flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full truncate">♨️ Master of Zen</span>
+</div>
+<div class="mt-2 pt-2 flex items-center justify-between bg-surface-container-low/60 px-2 py-1 rounded-DEFAULT">
+<span class="font-label-sm text-label-sm text-primary font-bold">Bond Lv. 3</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">10 Sessions</span>
+</div>
+</div>
+</article>
+<!-- 8. Locked Slot (Common) -->
+<article class="companion-card relative flex flex-col bg-surface-container-low rounded-lg p-2.5 shadow-sm opacity-90 transition-all cursor-pointer" data-rarity="common" data-status="locked">
+<div class="relative w-full aspect-square rounded-DEFAULT bg-surface-container-highest flex flex-col items-center justify-center shadow-inner overflow-hidden">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-surface-dim/80 text-on-surface-variant">COMMON</span>
+<div class="w-16 h-16 rounded-full bg-surface-dim/70 flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl text-on-surface-variant">lock</span>
+</div>
+<span class="font-display-lg text-headline-lg font-black text-on-surface-variant/40 mt-1 select-none">?</span>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface-variant truncate">???</h3>
+<span class="material-symbols-outlined text-[16px] text-outline">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">Log habits 3 days in a row to attract</p>
+</div>
+</article>
+<!-- 9. Locked Slot (Rare) -->
+<article class="companion-card relative flex flex-col bg-surface-container-low rounded-lg p-2.5 shadow-sm opacity-90 transition-all cursor-pointer" data-rarity="rare" data-status="locked">
+<div class="relative w-full aspect-square rounded-DEFAULT bg-gradient-to-b from-sky-100/60 to-sky-200/50 flex flex-col items-center justify-center shadow-inner overflow-hidden">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-sky-200/90 text-primary">★ RARE</span>
+<div class="w-16 h-16 rounded-full bg-sky-300/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl text-sky-800/70">lock</span>
+</div>
+<span class="font-display-lg text-headline-lg font-black text-sky-900/30 mt-1 select-none">?</span>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface-variant truncate">???</h3>
+<span class="material-symbols-outlined text-[16px] text-outline">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">Reach Focus Level 10</p>
+</div>
+</article>
+<!-- 10. Locked Slot (Epic) -->
+<article class="companion-card relative flex flex-col bg-surface-container-low rounded-lg p-2.5 shadow-sm opacity-90 transition-all cursor-pointer" data-rarity="epic" data-status="locked">
+<div class="relative w-full aspect-square rounded-DEFAULT bg-gradient-to-b from-purple-100/60 to-purple-200/50 flex flex-col items-center justify-center shadow-inner overflow-hidden">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-purple-200/90 text-primary-container">★★ EPIC</span>
+<div class="w-16 h-16 rounded-full bg-purple-300/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl text-purple-900/70">lock</span>
+</div>
+<span class="font-display-lg text-headline-lg font-black text-purple-900/30 mt-1 select-none">?</span>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface-variant truncate">???</h3>
+<span class="material-symbols-outlined text-[16px] text-outline">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">Complete a 60-min Deep Focus session</p>
+</div>
+</article>
+<!-- 11. Locked Slot (Legendary) -->
+<article class="companion-card relative flex flex-col bg-surface-container-low rounded-lg p-2.5 shadow-sm opacity-90 transition-all cursor-pointer" data-rarity="legendary" data-status="locked">
+<div class="relative w-full aspect-square rounded-DEFAULT bg-gradient-to-b from-amber-100/60 to-amber-200/50 flex flex-col items-center justify-center shadow-inner overflow-hidden">
+<span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-amber-200/90 text-secondary">★★★ LEGEND</span>
+<div class="w-16 h-16 rounded-full bg-amber-300/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-3xl text-amber-900/70">lock</span>
+</div>
+<span class="font-display-lg text-headline-lg font-black text-amber-900/30 mt-1 select-none">?</span>
+</div>
+<div class="flex flex-col mt-2.5">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface-variant truncate">???</h3>
+<span class="material-symbols-outlined text-[16px] text-outline">lock</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2">Discover secret island hot spring grotto</p>
+</div>
+</article>
+</main>
+<!-- Bottom Cozy Guidance Note -->
+<section class="mt-space-lg bg-surface-container-low rounded-lg p-space-md flex items-center gap-space-md shadow-sm">
+<div class="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center shrink-0 text-xl select-none">
+      🍊
+    </div>
+<div class="flex flex-col">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Capy Keeper Hint</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        Focus sessions &amp; daily mindful habits attract curious capybaras to bathe in your warm hot springs!
+      </p>
+</div>
+</section>
+<!-- Interactive Modal / Story Sheet (Hidden by default, triggered on card tap) -->
+<div class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 transition-opacity duration-200 opacity-0 pointer-events-none" id="companion-modal">
+<div class="w-full max-w-sm bg-surface-container-lowest rounded-lg p-space-lg shadow-2xl flex flex-col gap-space-md transform translate-y-8 transition-transform duration-200" id="modal-card">
+<div class="flex items-center justify-between">
+<span class="px-2.5 py-0.5 rounded-full font-label-sm text-label-sm font-black bg-surface-container text-primary" id="modal-rarity">★ RARE</span>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant active:scale-90" id="modal-close">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-16 h-16 rounded-DEFAULT overflow-hidden bg-surface-container flex items-center justify-center shrink-0">
+<span class="text-3xl select-none" id="modal-icon">🐾</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-headline-md text-on-surface" id="modal-name">Companion Name</h3>
+<span class="font-label-md text-label-md text-secondary" id="modal-trait">Personality Trait</span>
+</div>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-DEFAULT">
+<h4 class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant mb-1">Companion Lore</h4>
+<p class="font-body-md text-body-md text-on-surface leading-relaxed" id="modal-desc">
+          This peaceful friend visits when your mind is calm and your habits are steady.
+        </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Companion Bond</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold" id="modal-bond">Bond Lv. 3</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-secondary-container text-on-secondary font-label-md text-label-md shadow-[0_4px_0_0_#d67c27] active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5">
+<span>Feed Yuzu</span>
+<span>🍊</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function initCapyCompendium() {
+    const filterButtons = document.querySelectorAll('.filter-pill');
+    const toggleUnlockedBtn = document.getElementById('toggle-unlocked');
+    const companionCards = document.querySelectorAll('.companion-card');
+    const modal = document.getElementById('companion-modal');
+    const modalCard = document.getElementById('modal-card');
+    const modalClose = document.getElementById('modal-close');
+    const modalName = document.getElementById('modal-name');
+    const modalTrait = document.getElementById('modal-trait');
+    const modalRarity = document.getElementById('modal-rarity');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalBond = document.getElementById('modal-bond');
+    const modalIcon = document.getElementById('modal-icon');
+
+    let currentRarity = 'all';
+    let onlyUnlocked = false;
+
+    // Filter Logic
+    function applyFilters() {
+      companionCards.forEach(card => {
+        const cardRarity = card.getAttribute('data-rarity');
+        const cardStatus = card.getAttribute('data-status');
+
+        const matchesRarity = (currentRarity === 'all') || (cardRarity === currentRarity);
+        const matchesUnlocked = !onlyUnlocked || (cardStatus === 'unlocked');
+
+        if (matchesRarity && matchesUnlocked) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => {
+          b.classList.remove('bg-primary', 'text-on-primary', 'shadow-[0_3px_0_0_#643e1f]');
+          b.classList.add('bg-surface-container', 'text-on-surface', 'shadow-[0_3px_0_0_#e7d9bb]');
+        });
+        btn.classList.remove('bg-surface-container', 'text-on-surface', 'shadow-[0_3px_0_0_#e7d9bb]');
+        btn.classList.add('bg-primary', 'text-on-primary', 'shadow-[0_3px_0_0_#643e1f]');
+
+        currentRarity = btn.getAttribute('data-rarity');
+        applyFilters();
+      });
+    });
+
+    toggleUnlockedBtn.addEventListener('click', () => {
+      onlyUnlocked = !onlyUnlocked;
+      if (onlyUnlocked) {
+        toggleUnlockedBtn.classList.remove('bg-surface-container-high', 'text-tertiary', 'shadow-[0_3px_0_0_#d5c3b8]');
+        toggleUnlockedBtn.classList.add('bg-tertiary-container', 'text-on-tertiary-container', 'shadow-[0_3px_0_0_#00504d]');
+      } else {
+        toggleUnlockedBtn.classList.add('bg-surface-container-high', 'text-tertiary', 'shadow-[0_3px_0_0_#d5c3b8]');
+        toggleUnlockedBtn.classList.remove('bg-tertiary-container', 'text-on-tertiary-container', 'shadow-[0_3px_0_0_#00504d]');
+      }
+      applyFilters();
+    });
+
+    // Companion Lore Descriptions Map
+    const companionData = {
+      "Sleepy Capy": {
+        lore: "Curls up by the warm mineral vents as the sun sets. Gives +10% rest XP during bedtime habit wind-downs.",
+        icon: "😴"
+      },
+      "Chef Capy": {
+        lore: "Known across the island for stirring sweet yuzu onsen broth. Grants aroma bonuses to nutrition habits.",
+        icon: "🍲"
+      },
+      "Gym Capy": {
+        lore: "Never skips a stretch routine! Encourages you through movement micro-goals with gentle cheer.",
+        icon: "💪"
+      },
+      "Ninja Capy": {
+        lore: "Vanishes distractions into thin air. Unlocked by keeping high-focus streaks uninterrupted.",
+        icon: "🥷"
+      },
+      "Astronaut Capy": {
+        lore: "Floats dreamily above terrestrial worries. A rare visitor who radiates serene focus energy.",
+        icon: "🚀"
+      },
+      "Barista Capy": {
+        lore: "Brews gentle herbal infusions at dawn. Visits early morning habit builders who start before 8 AM.",
+        icon: "☕"
+      },
+      "Onsen Hermit": {
+        lore: "Guardian of the hot spring source. His presence calms even the most scattered mind.",
+        icon: "♨️"
+      }
+    };
+
+    // Modal Interaction
+    companionCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const isLocked = card.getAttribute('data-status') === 'locked';
+        if (isLocked) {
+          modalName.textContent = "Mystery Companion";
+          modalTrait.textContent = "Locked Sanctuary Friend";
+          modalRarity.textContent = card.querySelector('span')?.textContent || "LOCKED";
+          modalDesc.textContent = card.querySelector('p')?.textContent || "Keep building habits and completing focus sessions to discover this capybara!";
+          modalBond.textContent = "Bond Lv. 0";
+          modalIcon.textContent = "🔒";
+        } else {
+          const title = card.querySelector('h3')?.textContent || "Capy";
+          const trait = card.querySelector('span.rounded-full.truncate')?.textContent || "Companion";
+          const rarity = card.querySelector('.font-label-sm.font-black')?.textContent || "COMMON";
+          const bond = card.querySelector('.font-label-sm.font-bold')?.textContent || "Bond Lv. 1";
+
+          modalName.textContent = title;
+          modalTrait.textContent = trait;
+          modalRarity.textContent = rarity;
+          modalBond.textContent = bond;
+
+          const info = companionData[title] || { lore: "A peaceful sanctuary buddy who enjoys the island breeze.", icon: "🐾" };
+          modalDesc.textContent = info.lore;
+          modalIcon.textContent = info.icon;
+        }
+
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100');
+        modalCard.classList.remove('translate-y-8');
+        modalCard.classList.add('translate-y-0');
+      });
+    });
+
+    function closeModal() {
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      modal.classList.remove('opacity-100');
+      modalCard.classList.add('translate-y-8');
+      modalCard.classList.remove('translate-y-0');
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+  })();
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe pointer-events-none" data-active-classes="text-secondary font-bold scale-105"><div class="px-margin pb-space-sm pt-space-xs pointer-events-auto"><div class="bg-surface-container-low/90 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(59,47,42,0.12)] px-space-sm py-space-xs flex items-center justify-between relative"><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="island-home" href="#"><span class="material-symbols-outlined text-[24px]">holiday_village</span><span class="font-label-sm text-label-sm mt-0.5">Island</span></a><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="habits-tracker" href="#"><span class="material-symbols-outlined text-[24px]">checklist</span><span class="font-label-sm text-label-sm mt-0.5">Habits</span></a><div class="flex-1 flex items-center justify-center min-w-[64px]"><a class="relative -top-5 w-14 h-14 rounded-full bg-secondary-container text-on-secondary flex flex-col items-center justify-center shadow-[0_4px_0_0_#d67c27,0_8px_16px_rgba(252,157,65,0.35)] active:translate-y-1 active:shadow-none transition-all" data-path="focus-timer-setup" href="#"><span class="material-symbols-outlined text-[26px]">timer</span><span class="font-label-sm text-label-sm text-on-secondary -mt-1">Focus</span></a></div><a aria-current="page" class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] transition-transform text-secondary font-bold scale-105" data-path="island-shop" href="#"><span class="material-symbols-outlined text-[24px]">storefront</span><span class="font-label-sm text-label-sm mt-0.5">Shop</span></a><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="stats" href="#"><span class="material-symbols-outlined text-[24px]">bar_chart</span><span class="font-label-sm text-label-sm mt-0.5">Stats</span></a></div></div></nav></body></html>

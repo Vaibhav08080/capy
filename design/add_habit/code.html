@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;700;800;900&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}*{-webkit-tap-highlight-color:transparent;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-fixed": "#2e1500", "surface": "#fff8f1", "on-primary": "#ffffff", "primary": "#7c5331", "secondary": "#8f4e00", "secondary-fixed": "#ffdcc2", "surface-container-low": "#fff2db", "secondary-fixed-dim": "#ffb77a", "surface-tint": "#7f5534", "inverse-primary": "#f3bb92", "tertiary-fixed-dim": "#6dd7d1", "surface-container-highest": "#f0e1c3", "on-primary-container": "#fffbff", "inverse-surface": "#38301b", "surface-container-high": "#f6e7c9", "tertiary-container": "#00827e", "on-surface-variant": "#51443c", "primary-container": "#986b47", "on-secondary-fixed-variant": "#6d3a00", "primary-fixed-dim": "#f3bb92", "outline-variant": "#d5c3b8", "on-secondary-container": "#6b3900", "surface-container": "#fcecce", "on-tertiary-container": "#f3fffd", "surface-bright": "#fff8f1", "on-primary-fixed": "#2f1400", "surface-variant": "#f0e1c3", "primary-fixed": "#ffdcc4", "on-primary-fixed-variant": "#643e1f", "on-tertiary-fixed": "#00201e", "on-tertiary-fixed-variant": "#00504d", "on-tertiary": "#ffffff", "secondary-container": "#fc9d41", "outline": "#83746b", "on-secondary": "#ffffff", "tertiary-fixed": "#8af4ee", "surface-dim": "#e7d9bb", "on-background": "#221b08", "surface-container-lowest": "#ffffff", "on-error": "#ffffff", "background": "#fff8f1", "error-container": "#ffdad6", "on-error-container": "#93000a", "on-surface": "#221b08", "inverse-on-surface": "#feefd1", "tertiary": "#006763", "error": "#ba1a1a" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-xs": "0.25rem", "space-lg": "1.25rem", "space-xl": "1.75rem", "space-sm": "0.5rem", "space-md": "0.875rem", "margin": "1.25rem", "gutter": "1rem" }, "fontFamily": { "body-lg": ["Nunito Sans"], "label-md": ["Nunito Sans"], "body-md": ["Nunito Sans"], "headline-md": ["Nunito Sans"], "label-sm": ["Nunito Sans"], "headline-sm": ["Nunito Sans"], "body-sm": ["Nunito Sans"], "display-lg": ["Nunito Sans"], "headline-lg": ["Nunito Sans"], "label-lg": ["Nunito Sans"] }, "fontSize": { "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.03em", "fontWeight": "800" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "800" }], "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "900" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "display-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "900" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "800" }], "label-lg": ["14px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "800" }] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen relative flex flex-col selection:bg-secondary-fixed selection:text-on-secondary-fixed"><header class="fixed top-0 inset-x-0 z-50 pt-safe"><div class="h-20 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm bg-surface-container-lowest/85 backdrop-blur-xl px-space-md py-space-xs rounded-full shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><img alt="Capy Mascot Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3y1s1a9hcY9u4a-13D24TQNamWf_t5vryhABHO-9tuQRzVHJPO-XbuenCU7Zh60lSiwf_CW8t-1gP3TWHGmoIasLUwluvG8rzf__vg7O31z3nY9qJgNLusK0IN-URMxUO4KdPCiNUG6UWXmI3gRshT6Zqmog5TL5MCHwvPCrpcvXiH5pdCrJz5b3xrzolsSJeTxF342DL1RmW4xWEiBUs4AnylSyDCkgr3gzC4pXn"/><div class="flex flex-col"><span class="font-label-md text-label-md text-primary leading-none uppercase tracking-wide">Capy</span><h1 class="font-headline-sm text-headline-sm text-on-surface leading-tight">Island</h1></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1 bg-surface-container-lowest/85 backdrop-blur-xl px-space-md py-space-xs rounded-full shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-secondary text-[18px]">monetization_on</span><span class="font-label-md text-label-md text-on-surface">420</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-20 pb-28 bg-surface"><div class="flex flex-col w-full relative -mt-20">
+<!-- Dimmed Underlay: Simulated Habits Screen -->
+<div aria-hidden="true" class="w-full px-margin pt-20 pb-12 opacity-40 blur-[2px] pointer-events-none select-none flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-md text-label-md text-primary">Daily Sanctuary</p>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Habits &amp; Rituals</h2>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">calendar_month</span>
+</div>
+</div>
+<!-- Dummy Habit Card 1 -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg flex items-center justify-between shadow-[0_4px_16px_rgba(59,47,42,0.06)]">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center text-xl">💧</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Hydrate 800ml</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Morning • 5 day streak</p>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+<!-- Dummy Habit Card 2 -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg flex items-center justify-between shadow-[0_4px_16px_rgba(59,47,42,0.06)]">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-tertiary-fixed flex items-center justify-center text-xl">📖</div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Mindful Reading</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Afternoon • 12 day streak</p>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</div>
+<!-- Warm Frosted Backdrop Modal Layer -->
+<div class="absolute inset-0 bg-inverse-surface/30 backdrop-blur-sm z-30 transition-opacity"></div>
+<!-- Cozy Bottom Sheet Modal (Occupies ~88% visual presence) -->
+<div class="relative z-40 w-full bg-surface-container-lowest rounded-t-[2.5rem] shadow-[0_-8px_32px_rgba(59,47,42,0.18)] flex flex-col overflow-hidden animate-[slideUp_0.35s_cubic-bezier(0.16,1,0.3,1)]">
+<!-- Drag Handle & Sheet Header -->
+<div class="pt-3 px-margin pb-2 shrink-0 flex flex-col items-center">
+<div class="w-12 h-1.5 rounded-full bg-outline-variant/60 mb-3"></div>
+<div class="w-full flex items-center justify-between">
+<div class="flex flex-col">
+<h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-1.5">
+            Plant a New Habit <span class="text-xl">🌱</span>
+</h2>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Mochi loves watching your rituals bloom</span>
+<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-black shadow-xs">
+              +10 🍊
+            </span>
+</div>
+</div>
+<button aria-label="Close modal" class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-transform active:scale-90" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+</div>
+<!-- Scrollable Form Content -->
+<div class="px-margin pt-2 pb-6 flex flex-col gap-space-lg overflow-y-auto max-h-[calc(88dvh-120px)]">
+<!-- 1. Quick Template Chips -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-md text-label-md text-primary tracking-wider uppercase">Quick Inspiration</span>
+<div class="flex gap-2 overflow-x-auto no-scrollbar py-1 -mx-margin px-margin">
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Drink warm water', '💧', 2)" type="button">
+<span>💧</span> Drink water
+          </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Read 10 pages', '📖', 4)" type="button">
+<span>📖</span> Read 10 pages
+          </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Morning yoga', '🧘', 0)" type="button">
+<span>🧘</span> Meditate
+          </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Gym workout', '💪', 1)" type="button">
+<span>💪</span> Gym
+          </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Solve 1 DSA problem', '💻', 2)" type="button">
+<span>💻</span> DSA practice
+          </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-low text-on-surface font-label-md text-label-md shadow-[0_2px_0_0_#d5c3b8] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 hover:bg-surface-container" onclick="fillTemplate('Gentle walk in park', '🌿', 0)" type="button">
+<span>🌿</span> Gentle walk
+          </button>
+</div>
+</div>
+<!-- 2. Habit Identity Section (Input + Emoji Selector) -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-primary tracking-wider uppercase" for="habit-name-input">Habit Name</label>
+<div class="flex items-center gap-2.5">
+<!-- Emoji Box -->
+<div class="relative shrink-0">
+<button class="w-14 h-14 rounded-2xl bg-surface-container-low flex items-center justify-center text-2xl shadow-[0_3px_0_0_#e7d9bb] active:translate-y-0.5 active:shadow-none transition-all hover:bg-surface-container" id="emoji-picker-btn" type="button">
+<span id="current-emoji">🍵</span>
+</button>
+<div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs pointer-events-none">
+<span class="material-symbols-outlined text-[12px]">edit</span>
+</div>
+</div>
+<!-- Text Input Field -->
+<div class="flex-1 relative">
+<input class="w-full h-14 px-4 rounded-2xl bg-surface-container-low font-headline-sm text-headline-sm text-on-surface placeholder:text-outline-variant focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_0_2px_#986b47] transition-all shadow-[inset_0_2px_4px_rgba(59,47,42,0.05)]" id="habit-name-input" placeholder="e.g., Drink Warm Tea" type="text" value="Drink Warm Green Tea"/>
+</div>
+</div>
+</div>
+<!-- 3. Pastel Color Picker -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-primary tracking-wider uppercase">Sanctuary Tint</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-bold" id="color-label">Sage Mint</span>
+</div>
+<div class="flex items-center justify-between bg-surface-container-low px-4 py-3 rounded-2xl">
+<!-- Swatch 1: Sage Mint (Active) -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-tertiary-fixed flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Sage Mint" onclick="selectColor(0, 'Sage Mint')" type="button">
+<span class="material-symbols-outlined text-on-tertiary-fixed text-[18px] font-black">check</span>
+</button>
+<!-- Swatch 2: Warm Peach -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-secondary-fixed flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Warm Peach" onclick="selectColor(1, 'Warm Peach')" type="button"></button>
+<!-- Swatch 3: Sky Blue -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-tertiary-fixed-dim flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Sky Lagoon" onclick="selectColor(2, 'Sky Lagoon')" type="button"></button>
+<!-- Swatch 4: Blossom Pink -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-error-container flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Blossom Pink" onclick="selectColor(3, 'Blossom Pink')" type="button"></button>
+<!-- Swatch 5: Cozy Clay -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-primary-fixed flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Warm Sand" onclick="selectColor(4, 'Warm Sand')" type="button"></button>
+<!-- Swatch 6: Sunny Buttercup -->
+<button class="color-swatch relative w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center shadow-sm transition-transform active:scale-95" data-color="Buttercup" onclick="selectColor(5, 'Buttercup')" type="button"></button>
+</div>
+</div>
+<!-- 4. Repeat Selector Segmented Control -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-primary tracking-wider uppercase">Frequency</span>
+<!-- Segmented Tab Container -->
+<div class="grid grid-cols-3 p-1.5 rounded-2xl bg-surface-container-low gap-1">
+<button class="freq-btn py-2 rounded-xl bg-secondary-container text-on-secondary font-label-md text-label-md shadow-[0_3px_0_0_#d67c27] transition-all" onclick="setFrequency(this)" type="button">
+            Daily
+          </button>
+<button class="freq-btn py-2 rounded-xl text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all" onclick="setFrequency(this)" type="button">
+            Every N Days
+          </button>
+<button class="freq-btn py-2 rounded-xl text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all" onclick="setFrequency(this)" type="button">
+            N Times/Wk
+          </button>
+</div>
+<!-- Days of Week Selector -->
+<div class="flex items-center justify-between pt-1">
+<button class="day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs" onclick="toggleDay(this)" type="button">M</button>
+<button class="day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs" onclick="toggleDay(this)" type="button">T</button>
+<button class="day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs" onclick="toggleDay(this)" type="button">W</button>
+<button class="day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs" onclick="toggleDay(this)" type="button">T</button>
+<button class="day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs" onclick="toggleDay(this)" type="button">F</button>
+<button class="day-chip w-10 h-10 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md flex items-center justify-center" onclick="toggleDay(this)" type="button">S</button>
+<button class="day-chip w-10 h-10 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md flex items-center justify-center" onclick="toggleDay(this)" type="button">S</button>
+</div>
+</div>
+<!-- 5. Time Sanctuary (Time of Day Chips) -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-primary tracking-wider uppercase">Time of Day</span>
+<div class="grid grid-cols-3 gap-2">
+<!-- Morning (Selected) -->
+<button class="tod-chip py-3 px-2 rounded-2xl bg-secondary-fixed text-on-secondary-fixed flex flex-col items-center gap-1 shadow-[0_3px_0_0_#ffb77a] active:translate-y-0.5 active:shadow-none transition-all" onclick="selectTimeOfDay(this)" type="button">
+<span class="text-xl">☀️</span>
+<span class="font-label-md text-label-md">Morning</span>
+</button>
+<!-- Afternoon -->
+<button class="tod-chip py-3 px-2 rounded-2xl bg-surface-container-low text-on-surface-variant flex flex-col items-center gap-1 shadow-[0_3px_0_0_#e7d9bb] active:translate-y-0.5 active:shadow-none transition-all" onclick="selectTimeOfDay(this)" type="button">
+<span class="text-xl">🌤️</span>
+<span class="font-label-md text-label-md">Afternoon</span>
+</button>
+<!-- Night -->
+<button class="tod-chip py-3 px-2 rounded-2xl bg-surface-container-low text-on-surface-variant flex flex-col items-center gap-1 shadow-[0_3px_0_0_#e7d9bb] active:translate-y-0.5 active:shadow-none transition-all" onclick="selectTimeOfDay(this)" type="button">
+<span class="text-xl">🌙</span>
+<span class="font-label-md text-label-md">Night</span>
+</button>
+</div>
+</div>
+<!-- 6. Reminders & Minimum Target Controls -->
+<div class="flex flex-col gap-space-sm bg-surface-container-low p-4 rounded-2xl">
+<!-- Daily Reminder Row -->
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">notifications_active</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Gentle Reminder</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Capy nudges you warmly</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 rounded-xl bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-xs" type="button">
+              08:00 AM
+            </button>
+<!-- Custom Toggle -->
+<button aria-pressed="true" class="w-12 h-7 rounded-full bg-tertiary p-1 flex items-center justify-end transition-colors cursor-pointer" onclick="toggleSwitch(this)" type="button">
+<span class="w-5 h-5 rounded-full bg-on-tertiary shadow-sm transition-transform"></span>
+</button>
+</div>
+</div>
+<div class="h-[1px] bg-surface-container-highest/60"></div>
+<!-- Target Stepper Row -->
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]">track_changes</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">Target Count</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Small wins add up</p>
+</div>
+</div>
+<!-- Stepper -->
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2 py-1 rounded-xl shadow-xs">
+<button class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface active:scale-90 transition-transform" onclick="changeCount(-1)" type="button">
+<span class="material-symbols-outlined text-[16px]">remove</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-on-surface w-14 text-center" id="target-count">1 time</span>
+<button class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface active:scale-90 transition-transform" onclick="changeCount(1)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- 7. Sticky Bottom CTA Section -->
+<div class="p-margin pt-2 bg-surface-container-lowest pb-6 shrink-0 shadow-[0_-4px_16px_rgba(59,47,42,0.04)]">
+<button class="w-full h-14 rounded-full bg-secondary-container text-on-secondary font-headline-sm text-headline-sm flex items-center justify-center gap-2 shadow-[0_4px_0_0_#d67c27,0_8px_20px_rgba(252,157,65,0.35)] active:translate-y-1 active:shadow-none transition-all" type="button">
+<span>Plant Ritual</span>
+<span class="text-xl">🌱</span>
+<span class="font-label-md text-label-md px-2 py-0.5 rounded-full bg-on-secondary/20 text-on-secondary ml-1 font-extrabold">
+          +10 🍊
+        </span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  let currentTarget = 1;
+
+  function fillTemplate(name, emoji, colorIdx) {
+    const input = document.getElementById('habit-name-input');
+    const emojiDisplay = document.getElementById('current-emoji');
+    if (input) input.value = name;
+    if (emojiDisplay) emojiDisplay.textContent = emoji;
+    selectColor(colorIdx);
+  }
+
+  function selectColor(index, name) {
+    const swatches = document.querySelectorAll('.color-swatch');
+    const label = document.getElementById('color-label');
+    swatches.forEach((swatch, idx) => {
+      swatch.innerHTML = '';
+      if (idx === index) {
+        swatch.innerHTML = '<span class="material-symbols-outlined text-[18px] font-black">check</span>';
+        if (label && swatch.dataset.color) {
+          label.textContent = swatch.dataset.color;
+        }
+      }
+    });
+  }
+
+  function setFrequency(btn) {
+    const buttons = document.querySelectorAll('.freq-btn');
+    buttons.forEach(b => {
+      b.className = 'freq-btn py-2 rounded-xl text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all';
+    });
+    btn.className = 'freq-btn py-2 rounded-xl bg-secondary-container text-on-secondary font-label-md text-label-md shadow-[0_3px_0_0_#d67c27] transition-all';
+  }
+
+  function toggleDay(btn) {
+    if (btn.classList.contains('bg-primary-container')) {
+      btn.className = 'day-chip w-10 h-10 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md flex items-center justify-center';
+    } else {
+      btn.className = 'day-chip w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md flex items-center justify-center shadow-xs';
+    }
+  }
+
+  function selectTimeOfDay(btn) {
+    const chips = document.querySelectorAll('.tod-chip');
+    chips.forEach(c => {
+      c.className = 'tod-chip py-3 px-2 rounded-2xl bg-surface-container-low text-on-surface-variant flex flex-col items-center gap-1 shadow-[0_3px_0_0_#e7d9bb] active:translate-y-0.5 active:shadow-none transition-all';
+    });
+    btn.className = 'tod-chip py-3 px-2 rounded-2xl bg-secondary-fixed text-on-secondary-fixed flex flex-col items-center gap-1 shadow-[0_3px_0_0_#ffb77a] active:translate-y-0.5 active:shadow-none transition-all';
+  }
+
+  function toggleSwitch(toggle) {
+    const isPressed = toggle.getAttribute('aria-pressed') === 'true';
+    toggle.setAttribute('aria-pressed', (!isPressed).toString());
+    const knob = toggle.querySelector('span');
+    if (isPressed) {
+      toggle.className = 'w-12 h-7 rounded-full bg-surface-container-highest p-1 flex items-center justify-start transition-colors cursor-pointer';
+      knob.className = 'w-5 h-5 rounded-full bg-on-surface-variant shadow-sm transition-transform';
+    } else {
+      toggle.className = 'w-12 h-7 rounded-full bg-tertiary p-1 flex items-center justify-end transition-colors cursor-pointer';
+      knob.className = 'w-5 h-5 rounded-full bg-on-tertiary shadow-sm transition-transform';
+    }
+  }
+
+  function changeCount(delta) {
+    currentTarget = Math.max(1, currentTarget + delta);
+    const counter = document.getElementById('target-count');
+    if (counter) {
+      counter.textContent = currentTarget === 1 ? '1 time' : currentTarget + ' times';
+    }
+  }
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe pointer-events-none" data-active-classes="text-secondary font-bold scale-105"><div class="px-margin pb-space-sm pt-space-xs pointer-events-auto"><div class="bg-surface-container-low/90 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(59,47,42,0.12)] px-space-sm py-space-xs flex items-center justify-between relative"><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="island" href="#"><span class="material-symbols-outlined text-[24px]">holiday_village</span><span class="font-label-sm text-label-sm mt-0.5">Island</span></a><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="habits" href="#"><span class="material-symbols-outlined text-[24px]">checklist</span><span class="font-label-sm text-label-sm mt-0.5">Habits</span></a><div class="flex-1 flex items-center justify-center min-w-[64px]"><a class="relative -top-5 w-14 h-14 rounded-full bg-secondary-container text-on-secondary flex flex-col items-center justify-center shadow-[0_4px_0_0_#d67c27,0_8px_16px_rgba(252,157,65,0.35)] active:translate-y-1 active:shadow-none transition-all" data-path="focus-timer" href="#"><span class="material-symbols-outlined text-[26px]">timer</span><span class="font-label-sm text-label-sm text-on-secondary -mt-1">Focus</span></a></div><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="shop" href="#"><span class="material-symbols-outlined text-[24px]">storefront</span><span class="font-label-sm text-label-sm mt-0.5">Shop</span></a><a class="flex-1 flex flex-col items-center justify-center min-w-[56px] min-h-[52px] text-on-surface-variant transition-transform active:scale-95" data-path="stats" href="#"><span class="material-symbols-outlined text-[24px]">bar_chart</span><span class="font-label-sm text-label-sm mt-0.5">Stats</span></a></div></div></nav></body></html>
