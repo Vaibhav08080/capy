@@ -20,7 +20,6 @@
       },
       "package": "com.vaibhav08080.capy",
       "predictiveBackGestureEnabled": false,
-      "versionCode": 1,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE",
