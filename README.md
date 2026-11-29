@@ -119,3 +119,11 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - **Interactive island**: tap water/sand (ripple + Mochi looks), palms (shake + coconut), boat, critters (hop), friends (hop + say their line).
 - **Sound** (`src/lib/sound.ts`, `assets/sounds/`): soft generated plok/pop/chime/purr/bubbles + rain loop during focus. Toggles in Journey and in the session.
 - **Reminders** (`src/lib/reminders.ts`): optional daily nudge (9am/1pm/7pm) and a "focus done" notification.
+
+## v4 phase 2 — one Mochi, alive
+
+- `src/lib/mochiLines.ts`: Mochi's line engine. Picks by priority (saved warm day → welcome back by days away → milestones → your note from yesterday → all done → cold island → time of day / musings / capybara facts) and never repeats recent lines (`recentLines` in the store). Tap Mochi for a new line.
+- Welcome back: first open of the day after time away → happy hop + a line that fits how long you were gone.
+- One voice: toasts, celebrations, sheets, notifications and empty states all speak as Mochi (no XP/streak talk).
+- Friends have real names (Tanku, Professor Nib, Nemu, Auntie Yuzu, Hana, Kage, Mitten, Cosmo) and rotating lines; tap-to-meet reveal, no rarity labels; an unmet friend is never lost.
+- Default face is the half-lidded "unbothered" capybara look; Mochi sits deeper in the spring with wispy steam.

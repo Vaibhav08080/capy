@@ -65,7 +65,7 @@ export default function Decorate() {
     feedback.success();
     mochiReact('surprised');
     setSelected(res.uid);
-    showToast(`${item.name} placed. Drag it anywhere.`);
+    showToast(`${item.name}'s down. Drag it wherever feels right.`);
   };
 
   return (
@@ -192,7 +192,7 @@ export default function Decorate() {
               </AppText>
             ) : (
               <PushButton
-                label={oranges >= preview.price ? `Buy for ${preview.price} oranges` : `${preview.price - oranges} more oranges needed`}
+                label={oranges >= preview.price ? `Buy for ${preview.price} oranges` : `${preview.price - oranges} more oranges. Soon.`}
                 disabled={oranges < preview.price}
                 style={{ alignSelf: 'stretch' }}
                 onPress={() => {

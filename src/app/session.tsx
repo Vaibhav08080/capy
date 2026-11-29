@@ -26,6 +26,14 @@ import { colors, fonts, space } from '@/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
+/** What Mochi is up to while you focus (one per session, so it doesn't flicker). */
+const SOAK_LINES: ((name: string) => string)[] = [
+  (n) => `${n} is soaking beside you.`,
+  (n) => `${n} is being very still. Like a rock.`,
+  (n) => `${n} is pretending not to watch the clock.`,
+  (n) => `${n} is keeping the water warm.`,
+];
+
 export default function SessionScreen() {
   const session = useGameStore((s) => s.activeSession);
   const finished = useRef(false);
@@ -101,7 +109,7 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
       <View style={styles.header}>
         <IconButton icon="chevron-down" label="Minimize" bg={colors.creamMid} onPress={() => router.back()} />
         <AppText variant="label" color={colors.textMuted} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
-          {session.intention || 'Focus time'}
+          {session.intention || 'Quiet time'}
           {session.strict ? ' · Strict' : ''}
         </AppText>
         <IconButton
@@ -115,7 +123,7 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
       <View style={styles.center}>
         <Clock session={session} onDone={finish} />
         <AppText variant="bodySm" color={colors.textMuted} center style={{ marginTop: space.lg }}>
-          {paused ? `${capyName} is waiting for you.` : `${capyName} is soaking beside you.`}
+          {paused ? 'Paused. I\'m keeping your spot warm.' : SOAK_LINES[Math.floor(session.startedAt / 1000) % SOAK_LINES.length](capyName)}
         </AppText>
       </View>
 
@@ -145,13 +153,13 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
 
       <ActionSheet
         visible={confirmEnd}
-        title="End this session?"
-        message={`That's okay. ${capyName} will keep the water warm for next time. These minutes still count in your stats.`}
+        title="Stopping here?"
+        message="That's okay. Your minutes still count. Oranges only wash up at the end, though."
         onClose={() => setConfirmEnd(false)}
         actions={[
-          { label: 'Keep going', icon: 'play', onPress: () => mochiReact('happy') },
+          { label: 'A bit longer', icon: 'play', onPress: () => mochiReact('happy') },
           {
-            label: 'End session',
+            label: 'Stop here',
             icon: 'flag-outline',
             tone: 'danger',
             onPress: () => {

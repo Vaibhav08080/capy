@@ -84,7 +84,7 @@ export default function FocusSetup() {
       <TextInput
         value={intention}
         onChangeText={setIntention}
-        placeholder="What are you focusing on? (optional)"
+        placeholder="What are we working on? I won't tell anyone."
         placeholderTextColor={colors.textSoft}
         style={styles.input}
         maxLength={50}
@@ -109,7 +109,7 @@ export default function FocusSetup() {
         </Pressable>
       </View>
       <AppText variant="caption" color={colors.textSoft} style={{ marginTop: 6 }}>
-        {strict ? 'Strict: leaving the app for more than 10 seconds ends it. 1.5× oranges.' : 'Sessions of 10+ minutes can bring a visitor to the island.'}
+        {strict ? 'Strict: leaving the app for more than 10 seconds ends it. 1.5× oranges.' : 'Long, quiet steam (10+ minutes) can bring a visitor.'}
       </AppText>
 
       <View style={{ flex: 1, minHeight: space.lg }} />

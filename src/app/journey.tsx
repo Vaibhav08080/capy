@@ -15,7 +15,7 @@ import { Mochi } from '@/components/mochi/Mochi';
 import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
 import { Chip, IconButton, ProgressBar, SectionTitle } from '@/components/ui';
-import { FRIENDS, RARITY_COLOR } from '@/data/friends';
+import { FRIENDS } from '@/data/friends';
 import { CHAPTERS } from '@/data/story';
 import { askPermission, cancelFocusDone, scheduleDailyReminder } from '@/lib/reminders';
 import { addDays, fromDayKey, todayKey } from '@/lib/dates';
@@ -44,12 +44,12 @@ export default function Journey() {
   const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
   const chooseReminder = async (hour: number | null) => {
     if (hour !== null && !(await askPermission())) {
-      showToast(Platform.OS === 'web' ? 'Reminders work in the phone app' : 'Allow notifications in Settings first');
+      showToast(Platform.OS === 'web' ? 'I can only tap your shoulder from the phone app.' : 'Let me send notes first: Settings → Notifications.');
       return;
     }
     useGameStore.getState().setReminderHour(hour);
     scheduleDailyReminder(hour, capyName);
-    showToast(hour === null ? 'Reminder off' : 'See you then 🍊');
+    showToast(hour === null ? 'Okay. No notes from me.' : "See you then. I'll be here.");
   };
   const level = useLevel();
   const streaks = useStreaks();
@@ -79,7 +79,7 @@ export default function Journey() {
         <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
           <ProgressBar value={level.progress} color={colors.orange} />
           <AppText variant="caption" color={colors.textSoft} center style={{ marginTop: 4 }}>
-            {level.xpForNext - level.xpIntoLevel} XP to level {level.level + 1} · Bond {bond} 💗
+            {level.xpForNext - level.xpIntoLevel} warmth to the next title · {bondLabel(bond)}
           </AppText>
         </View>
       </View>
@@ -88,10 +88,10 @@ export default function Journey() {
       <View style={styles.stats}>
         <Stat value={streaks.current} label="day streak" />
         <Stat value={streaks.best} label="best streak" />
-        <Stat value={freezes} label="hot-spring days" />
+        <Stat value={freezes} label="warm days saved" />
       </View>
       <AppText variant="caption" color={colors.textSoft} center style={{ marginTop: 6 }}>
-        Hot-spring days protect your streak if you miss a day. You earn one every 7 days.
+        Miss a day? I'll keep the spring warm for you. I find a new warm day every 7 days.
       </AppText>
 
       {/* this week */}
@@ -162,7 +162,7 @@ export default function Journey() {
                   {unlocked || isNext ? c.title : '???'}
                 </AppText>
                 <AppText variant="caption" color={colors.textMuted}>
-                  {unlocked ? c.reveal : isNext ? `${c.goal} · ${c.progress(progressNums).join('/')}` : 'Keep going to find out'}
+                  {unlocked ? c.reveal : isNext ? `${c.goal} · ${c.progress(progressNums).join('/')}` : 'Not yet. Soon, maybe.'}
                 </AppText>
               </View>
               {unlocked && <MaterialCommunityIcons name="play-circle-outline" size={22} color={colors.orangeText} />}
@@ -178,18 +178,18 @@ export default function Journey() {
           const found = !!friends[f.id];
           return (
             <View key={f.id} style={styles.friend}>
-              <View style={[styles.friendArt, found && { borderColor: RARITY_COLOR[f.rarity] }]}>
+              <View style={[styles.friendArt, found && { borderColor: colors.orange }]}>
                 <Mochi size={64} accessory={f.accessory} colors={found ? f.colors : SHADOW} showOrange={false} still silhouette={!found} />
               </View>
               <AppText variant="caption" color={found ? colors.text : colors.textSoft} numberOfLines={1}>
-                {found ? f.name.replace(' Capy', '') : '???'}
+                {found ? f.name : '???'}
               </AppText>
             </View>
           );
         })}
       </View>
       <AppText variant="caption" color={colors.textSoft} center>
-        Longer focus sessions attract friends more often.
+        Friends notice long, quiet steam.
       </AppText>
 
       {/* settings */}
@@ -207,7 +207,7 @@ export default function Journey() {
             style={{ width: 96 }}
             onPress={() => {
               setCapyName(name);
-              showToast('Saved');
+              showToast(`${name.trim() || 'Mochi'}. I like it. It sounds warm.`);
             }}
           />
         </View>
@@ -248,7 +248,7 @@ export default function Journey() {
       <ActionSheet
         visible={confirmReset}
         title="Start over?"
-        message="Habits, oranges, island and friends will be wiped. This can't be undone."
+        message="This washes everything away: habits, oranges, island, friends. Even me. No undo."
         onClose={() => setConfirmReset(false)}
         actions={[
           {
@@ -267,6 +267,15 @@ export default function Journey() {
       />
     </ScrollView>
   );
+}
+
+/** Petting Mochi on different days builds your bond. */
+function bondLabel(bond: number) {
+  if (bond >= 30) return 'Best friends';
+  if (bond >= 14) return 'Close friends';
+  if (bond >= 7) return 'Friends';
+  if (bond >= 1) return 'Getting to know you';
+  return 'Just met';
 }
 
 const REMINDER_OPTIONS = [

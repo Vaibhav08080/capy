@@ -44,7 +44,7 @@ export default function HabitEditor() {
     const data = { name: name.trim(), emoji, tint, repeat, timeOfDay };
     if (existing) updateHabit(existing.id, data);
     else addHabit(data);
-    showToast(existing ? 'Saved' : `🌱 ${data.name} planted`);
+    showToast(existing ? 'Got it.' : `Planted ${data.name}. I'll keep an eye on it.`);
     router.back();
   };
 

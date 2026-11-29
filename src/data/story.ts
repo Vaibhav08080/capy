@@ -73,7 +73,7 @@ export const CHAPTERS: Chapter[] = [
   {
     n: 4,
     title: 'A boat on the horizon',
-    goal: 'Meet your first friend (focus attracts them)',
+    goal: 'Someone might see the steam…',
     unlocked: (p) => p.friends >= 1,
     progress: (p) => [Math.min(1, p.friends), 1],
     reveal: 'A little boat now rests by the dock.',

@@ -9,7 +9,7 @@
 import { memo } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-export type Eyes = 'open' | 'happy' | 'closed' | 'sad' | 'wide' | 'sparkle' | 'look';
+export type Eyes = 'open' | 'calm' | 'happy' | 'closed' | 'sad' | 'wide' | 'sparkle' | 'look';
 export type Mouth = 'smile' | 'open' | 'flat' | 'frown' | 'o' | 'grin';
 export type Accessory = 'none' | 'chef' | 'nightcap' | 'headband' | 'ninja' | 'helmet' | 'glasses' | 'flower' | 'scarf';
 
@@ -177,6 +177,17 @@ function EyesShape({ kind }: { kind: Eyes }) {
           <Circle cx={R + 2.2} cy={Y - 2.6} r={2.8} fill="#fff" />
           <Circle cx={L - 2.4} cy={Y + 2.6} r={1.4} fill="#fff" />
           <Circle cx={R - 2.4} cy={Y + 2.6} r={1.4} fill="#fff" />
+        </G>
+      );
+    case 'calm': // the classic unbothered capybara look: heavy, half-closed lids
+      return (
+        <G>
+          <Path d={`M${L - 5.6} ${Y - 0.6} L${L + 5.6} ${Y - 0.6} A5.6 5.2 0 0 1 ${L - 5.6} ${Y - 0.6} Z`} fill={INK} />
+          <Path d={`M${R - 5.6} ${Y - 0.6} L${R + 5.6} ${Y - 0.6} A5.6 5.2 0 0 1 ${R - 5.6} ${Y - 0.6} Z`} fill={INK} />
+          <Path d={`M${L - 7} ${Y - 1.4} L${L + 7} ${Y - 0.8}`} stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+          <Path d={`M${R - 7} ${Y - 0.8} L${R + 7} ${Y - 1.4}`} stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+          <Circle cx={L + 2} cy={Y + 1.6} r={1.3} fill="#fff" />
+          <Circle cx={R + 2} cy={Y + 1.6} r={1.3} fill="#fff" />
         </G>
       );
     case 'look': // glancing up (curious / thinking)

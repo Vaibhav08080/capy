@@ -11,7 +11,7 @@ import type { Habit } from '@/store/types';
 import { useGameStore } from '@/store/useGameStore';
 import { useToday } from '@/store/clock';
 import { type DayKey } from './dates';
-import { ALL_DONE_BONUS, BACKFILL_DAYS } from './progress';
+import { ALL_DONE_BONUS, BACKFILL_DAYS, levelInfo } from './progress';
 import { feedback } from './feedback';
 import { playSound } from './sound';
 
@@ -23,7 +23,7 @@ export function useHabitToggle(dayArg?: DayKey) {
       const store = useGameStore.getState();
       const result = store.toggleHabit(habit.id, day);
       if (!result) {
-        showToast(`You can fix up to ${BACKFILL_DAYS} days back`);
+        showToast(`That day's floated too far. I can only reach back ${BACKFILL_DAYS} days.`);
         return;
       }
       if (!result.done) {
@@ -36,16 +36,16 @@ export function useHabitToggle(dayArg?: DayKey) {
       playSound(result.leveledUpTo ? 'levelup' : result.allDoneBonus ? 'chime' : 'plok');
       mochiReact(result.allDoneBonus ? 'proud' : 'happy');
       if (result.oranges > 0) flyOranges(point, result.oranges);
-      else showToast('Fixed! (+XP, oranges are for today only)');
+      else showToast('Patched up. Oranges only wash up for today, though.');
 
       const firsts = store.firsts;
       if (!firsts.firstHabit) {
         store.markFirst('firstHabit');
-        celebrate({ badge: 'FIRST RITUAL', title: 'Your first ritual!', subtitle: `${store.capyName} is so proud of you.` });
+        celebrate({ badge: 'FIRST ONE', title: 'The water moved!', subtitle: 'Did you feel that? It got warmer. Do that again sometime.' });
       } else if (result.leveledUpTo) {
-        celebrate({ badge: `LEVEL ${result.leveledUpTo}`, title: 'Level up!', subtitle: 'New decorations may be unlocked.' });
+        celebrate({ badge: `LEVEL ${result.leveledUpTo}`, title: `You're a ${levelInfo(useGameStore.getState().xp).title} now`, subtitle: 'New things might wash up in the shop.' });
       } else if (result.allDoneBonus) {
-        showToast(`All done today! +${ALL_DONE_BONUS} bonus oranges`);
+        showToast(`All done. ${ALL_DONE_BONUS} oranges washed up at once. That's a lot of oranges.`);
       }
     },
     [day],

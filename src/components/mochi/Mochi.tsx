@@ -38,7 +38,7 @@ type Act = 'yawn' | 'lookAround' | 'hum' | 'bubbles' | 'balance' | 'oops' | 'oop
 type Face = { eyes: Eyes; mouth: Mouth; brows?: 'none' | 'worried' | 'up'; blush?: number };
 
 const MOOD_FACE: Record<Mood, Face> = {
-  neutral: { eyes: 'open', mouth: 'smile' },
+  neutral: { eyes: 'calm', mouth: 'smile' },
   happy: { eyes: 'happy', mouth: 'grin' },
   sleepy: { eyes: 'closed', mouth: 'flat' },
   asleep: { eyes: 'closed', mouth: 'flat', blush: 0.4 },
@@ -149,7 +149,7 @@ export const Mochi = memo(function Mochi({
   }, [animate, breathe, orangeBob]);
 
   const face: Face = act ? ACT_FACE[act] : reaction ? REACTION_FACE[reaction] : MOOD_FACE[mood];
-  const eyesOpen = face.eyes === 'open' || face.eyes === 'look';
+  const eyesOpen = face.eyes === 'open' || face.eyes === 'look' || face.eyes === 'calm';
 
   // ── idle: slow, soft blinks (sometimes a double blink) — pure UI-thread animation ──
   useEffect(() => {
@@ -329,7 +329,7 @@ export const Mochi = memo(function Mochi({
 
   const eyes: Eyes = face.eyes;
   // accessories that sit over the eyes need the eyes drawn inside the main SVG
-  const eyesOnTop = accessory !== 'ninja' && accessory !== 'glasses' && accessory !== 'helmet';
+  const eyesOnTop = !silhouette && accessory !== 'ninja' && accessory !== 'glasses' && accessory !== 'helmet';
   const eyesStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: (gazeX.value * 4 * size) / 200 }, { scaleY: blink.value }],
   }));
@@ -339,7 +339,7 @@ export const Mochi = memo(function Mochi({
   const content = (
     <View style={{ width: size, height: size }}>
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'bottom' }, bodyStyle]}>
-        <MochiArt size={size} eyes={eyes} mouth={face.mouth} brows={face.brows} blush={silhouette || face.eyes === 'sad' ? 0 : face.blush} accessory={accessory} colors={colors} soaking={soaking} noEyes={eyesOnTop} />
+        <MochiArt size={size} eyes={eyes} mouth={face.mouth} brows={face.brows} blush={silhouette || face.eyes === 'sad' ? 0 : face.blush} accessory={accessory} colors={colors} soaking={soaking} noEyes={eyesOnTop || silhouette} />
         {eyesOnTop && (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: '50% 33%' }, eyesStyle]}>
             <MochiEyes size={size} eyes={eyes} />

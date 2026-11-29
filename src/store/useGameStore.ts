@@ -47,6 +47,16 @@ type GameState = {
   pendingChapter: number | null;
   /** Day the last chapter played, so at most one chapter unlocks per day. */
   lastChapterDay: DayKey | null;
+  /** A friend who arrived but hasn't been met yet (survives closing the app on the reward screen). */
+  pendingFriend: string | null;
+  /** Last day the app was opened (for "welcome back"). */
+  lastSeenDay: DayKey | null;
+  /** Days Mochi already said hello on (welcome-back plays once per day). */
+  greetedDay: DayKey | null;
+  /** Ids of Mochi's recent lines, newest last, so he doesn't repeat himself. */
+  recentLines: string[];
+  /** Set when a Hot-Spring Day covered missed days overnight; Mochi mentions it once. */
+  freezeNotice: number;
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -94,6 +104,12 @@ type GameActions = {
   advanceStory: () => number | null;
   /** Called when the cutscene ends: the island grows and the reward is paid. */
   completeChapter: () => void;
+  clearPendingFriend: () => void;
+  /** Mark today as seen; returns how many days since the last visit (0 = same day). */
+  markSeen: () => number;
+  markGreeted: () => void;
+  rememberLine: (id: string) => void;
+  clearFreezeNotice: () => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -132,6 +148,11 @@ const initialState = (): GameState => ({
   storyStage: 0,
   pendingChapter: null,
   lastChapterDay: null,
+  pendingFriend: null,
+  lastSeenDay: null,
+  greetedDay: null,
+  recentLines: [],
+  freezeNotice: 0,
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -207,6 +228,17 @@ export const useGameStore = create<GameState & GameActions>()(
         set({ pendingChapter: chapter.n });
         return chapter.n;
       },
+      clearPendingFriend: () => set({ pendingFriend: null }),
+      markSeen: () => {
+        const s = get();
+        const today = todayKey();
+        const away = s.lastSeenDay ? Math.max(0, daysBetween(s.lastSeenDay, today)) : 0;
+        if (s.lastSeenDay !== today) set({ lastSeenDay: today });
+        return away;
+      },
+      markGreeted: () => set({ greetedDay: todayKey() }),
+      rememberLine: (id) => set((s) => ({ recentLines: [...s.recentLines.filter((x) => x !== id), id].slice(-40) })),
+      clearFreezeNotice: () => set({ freezeNotice: 0 }),
       completeChapter: () => {
         const s = get();
         const chapter = CHAPTERS.find((c) => c.n === s.pendingChapter);
@@ -365,6 +397,7 @@ export const useGameStore = create<GameState & GameActions>()(
           oranges: s.oranges + oranges,
           xp: s.xp + xp,
           friends: friend ? { ...s.friends, [friend.id]: todayKey() } : s.friends,
+          pendingFriend: friend ? friend.id : s.pendingFriend,
           sessionsSinceFriend: friend ? 0 : counts ? s.sessionsSinceFriend + 1 : s.sessionsSinceFriend,
           lastReward: reward,
         });
@@ -392,9 +425,9 @@ export const useGameStore = create<GameState & GameActions>()(
       buyItem: (itemId) => {
         const item = getItem(itemId);
         const s = get();
-        if (!item) return { ok: false, reason: 'Not found' };
-        if (levelInfo(s.xp).level < item.minLevel) return { ok: false, reason: `Unlocks at level ${item.minLevel}` };
-        if (s.oranges < item.price) return { ok: false, reason: `${item.price - s.oranges} more oranges needed` };
+        if (!item) return { ok: false, reason: 'Hm. That one floated away.' };
+        if (levelInfo(s.xp).level < item.minLevel) return { ok: false, reason: `Washes up at level ${item.minLevel}.` };
+        if (s.oranges < item.price) return { ok: false, reason: `${item.price - s.oranges} more oranges. Soon.` };
         set({ oranges: s.oranges - item.price, inventory: { ...s.inventory, [itemId]: (s.inventory[itemId] ?? 0) + 1 } });
         const uid = get().placeItem(itemId);
         return { ok: true, uid: uid ?? '' };
@@ -445,6 +478,7 @@ export const useGameStore = create<GameState & GameActions>()(
         if (missed.length > 0 && missed.length <= freezes && active.has(beforeGap)) {
           freezes -= missed.length;
           frozenDays = [...frozenDays, ...missed];
+          set({ freezeNotice: missed.length });
         }
 
         // every 7th day in an unbroken run earns a Hot-Spring Day back (max 3)

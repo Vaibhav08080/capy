@@ -83,7 +83,7 @@ function AppLifecycle() {
       if (a.strict && a.backgroundedAt && Date.now() - a.backgroundedAt > STRICT_GRACE_MS) {
         s.giveUpSession();
         cancelFocusDone();
-        showToast(`You were away a while. ${s.capyName} kept your minutes in stats.`);
+        showToast('You wandered off, so I stopped the timer. Your minutes are saved.');
         return;
       }
       if (a.backgroundedAt) s.markBackgrounded(null);

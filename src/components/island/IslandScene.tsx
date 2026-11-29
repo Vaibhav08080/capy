@@ -124,9 +124,9 @@ export const IslandScene = memo(function IslandScene({
     return { behind: sorted.filter((p) => p.y < ONSEN_Y), front: sorted.filter((p) => p.y >= ONSEN_Y) };
   }, [placed, hideItems]);
 
-  const mochiSize = 150 * k;
+  const mochiSize = 128 * k;
   const waterline = (ONSEN.cy + 6) * k;
-  const visible = mochiSize * 0.66;
+  const visible = mochiSize * 0.6; // head + shoulders above the water
 
   // tap the scene → Mochi looks there + a soft ripple
   const [taps, setTaps] = useState<{ id: number; x: number; y: number }[]>([]);
@@ -406,11 +406,13 @@ const Boat = memo(function Boat({ left, top, size, interactive }: { left: number
 const Ripple = memo(function Ripple({ left, top, k }: { left: number; top: number; k: number }) {
   const t = useLoop(3000);
   const w = 120 * k;
-  const style = useAnimatedStyle(() => ({ opacity: 0.55 - t.value * 0.35, transform: [{ scaleX: 0.88 + t.value * 0.16 }] }));
+  const style = useAnimatedStyle(() => ({ opacity: 0.85 - t.value * 0.35, transform: [{ scaleX: 0.92 + t.value * 0.12 }] }));
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: left - w / 2, top: top - 6 * k, width: w, height: 12 * k }, style]}>
       <Svg width={w} height={12 * k} viewBox="0 0 120 12">
-        <Ellipse cx={60} cy={6} rx={56} ry={4.5} fill="none" stroke="#FFFFFF" strokeWidth={2.2} />
+        {/* the water lapping around his body */}
+        <Ellipse cx={60} cy={6} rx={50} ry={4.5} fill="#E6FAF7" fillOpacity={0.55} />
+        <Ellipse cx={60} cy={6} rx={56} ry={5} fill="none" stroke="#FFFFFF" strokeWidth={1.6} strokeOpacity={0.9} />
       </Svg>
     </Animated.View>
   );
@@ -432,36 +434,45 @@ function TapRipple({ x, y, k }: { x: number; y: number; k: number }) {
   );
 }
 
+/** Soft wisps of steam that curl up beside Mochi (never over his face). */
 const Steam = memo(function Steam({ left, top, k, warmth }: { left: number; top: number; k: number; warmth: number }) {
-  const puffs = [
-    { dx: -58, delay: 0 },
-    { dx: 56, delay: 1300 },
-    { dx: -44, delay: 2600 },
-    { dx: 46, delay: 3600 },
+  const wisps = [
+    { dx: -56, delay: 0, flip: false },
+    { dx: 52, delay: 1500, flip: true },
+    { dx: -40, delay: 2900, flip: true },
+    { dx: 42, delay: 4100, flip: false },
+    { dx: -66, delay: 5200, flip: true },
   ];
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {puffs.map((p, i) => (
-        <Puff key={i} left={left + p.dx * k} top={top} k={k} delay={p.delay} strength={0.35 + warmth * 0.65} />
+      {wisps.map((w, i) => (
+        <Wisp key={i} left={left + w.dx * k} top={top} k={k} delay={w.delay} flip={w.flip} strength={0.3 + warmth * 0.7} />
       ))}
     </View>
   );
 });
 
-function Puff({ left, top, k, delay, strength }: { left: number; top: number; k: number; delay: number; strength: number }) {
+function Wisp({ left, top, k, delay, flip, strength }: { left: number; top: number; k: number; delay: number; flip: boolean; strength: number }) {
   const reduce = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
     if (reduce) return;
-    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 4200, easing: Easing.out(Easing.sin) }), -1, false));
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 5600, easing: Easing.out(Easing.sin) }), -1, false));
     return () => cancelAnimation(t);
   }, [t, delay, reduce]);
-  const size = 28 * k;
+  const w = 22 * k;
+  const h = 44 * k;
   const style = useAnimatedStyle(() => ({
-    opacity: (t.value < 0.25 ? t.value / 0.25 : 1 - (t.value - 0.25) / 0.75) * 0.7 * strength,
-    transform: [{ translateY: -t.value * 56 * k }, { translateX: Math.sin(t.value * 4) * 5 * k }, { scale: 0.6 + t.value * 1.0 }],
+    opacity: (t.value < 0.3 ? t.value / 0.3 : 1 - (t.value - 0.3) / 0.7) * 0.75 * strength,
+    transform: [{ translateY: -t.value * 50 * k }, { translateX: Math.sin(t.value * 3.2) * 4 * k }, { scaleX: flip ? -1 : 1 }, { scale: 0.75 + t.value * 0.5 }],
   }));
-  return <Animated.View style={[{ position: 'absolute', left: left - size / 2, top: top - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFFFFF' }, style]} />;
+  return (
+    <Animated.View style={[{ position: 'absolute', left: left - w / 2, top: top - h, width: w, height: h }, style]}>
+      <Svg width={w} height={h} viewBox="0 0 22 44">
+        <Path d="M11 42 C3 34 19 28 11 20 C4 13 16 8 11 2" fill="none" stroke="#FFFFFF" strokeWidth={4.5} strokeLinecap="round" strokeOpacity={0.9} />
+      </Svg>
+    </Animated.View>
+  );
 }
 
 const WaterSparkles = memo(function WaterSparkles({ width, height }: { width: number; height: number }) {
@@ -595,6 +606,7 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
   const step = useSharedValue(0);
   const hop = useSharedValue(0);
   const [talking, setTalking] = useState(false);
+  const [lineIdx, setLineIdx] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -620,18 +632,22 @@ const WanderingFriend = memo(function WanderingFriend({ id, x, y, width, height,
     feedback.tap();
     playSound('pop');
     hop.value = withSequence(withTiming(-size * 0.2, { duration: 220, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 9, stiffness: 140 }));
+    setLineIdx((i) => (i + 1) % friend.lines.length);
     setTalking(true);
     mochiReact('happy');
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setTalking(false), 3200);
+    timer.current = setTimeout(() => setTalking(false), 4200);
   };
 
   return (
     <Animated.View pointerEvents={interactive ? 'box-none' : 'none'} style={[{ position: 'absolute', left: x * width - size / 2, top: y * height - size * 0.95 }, style]}>
       {talking && (
         <View pointerEvents="none" style={[styles.friendBubble, { bottom: size * 1.02, left: size / 2 - 80 }]}>
+          <AppText variant="caption" color="#7A6B60" style={{ textAlign: 'center' }}>
+            {friend.name.toUpperCase()}
+          </AppText>
           <AppText variant="caption" style={{ textAlign: 'center' }}>
-            {friend.bio}
+            {friend.lines[lineIdx]}
           </AppText>
         </View>
       )}

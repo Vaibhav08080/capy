@@ -67,7 +67,7 @@ export default function HabitsScreen() {
   const metaFor = (h: Habit) => {
     if (h.repeat.type === 'perWeek') return `${weeklyCount(h, day, completions)}/${h.repeat.timesPerWeek} this week`;
     const st = habitStreak(h, completions, skips);
-    return `${describeRepeat(h)}${st.count > 1 ? ` · 🔥 ${st.count}` : ''}`;
+    return `${describeRepeat(h)}${st.count > 1 ? ` · ♨ ${st.count}` : ''}`;
   };
 
   return (
@@ -117,7 +117,7 @@ export default function HabitsScreen() {
             <AppText variant="headline">{isToday ? 'Today' : formatLongDate(day)}</AppText>
             {!isToday && (
               <AppText variant="caption" color={colors.textSoft}>
-                {editableDay ? 'You can still fix this day' : 'Read only — fixes allowed up to 2 days back'}
+                {editableDay ? 'You can still fill this one in.' : 'Too far back to change. I only remember 2 days.'}
               </AppText>
             )}
           </View>
@@ -175,7 +175,7 @@ export default function HabitsScreen() {
             ? [
                 { label: 'Edit habit', icon: 'pencil-outline', onPress: () => router.push({ pathname: '/habit-editor', params: { id: menuFor.id } }) },
                 {
-                  label: skips[day]?.includes(menuFor.id) ? 'Undo skip' : 'Skip this day (keeps your streak)',
+                  label: skips[day]?.includes(menuFor.id) ? 'Not resting after all' : 'Rest day (streak stays safe)',
                   icon: 'debug-step-over',
                   onPress: () => {
                     toggleSkip(menuFor.id, day);
@@ -199,7 +199,7 @@ export default function HabitsScreen() {
             tone: 'danger',
             onPress: () => {
               if (confirmDelete) deleteHabit(confirmDelete.id);
-              showToast('Habit deleted');
+              showToast('Let it go. Gently.');
             },
           },
           { label: 'Keep it', icon: 'close', onPress: () => {} },

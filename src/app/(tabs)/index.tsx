@@ -3,13 +3,14 @@
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { useFx } from '@/components/fx/rewardFx';
+import { Mochi } from '@/components/mochi/Mochi';
 import { HabitRow } from '@/components/HabitRow';
 import { IslandScene, ISLAND_ASPECT, timeOfDay } from '@/components/island/IslandScene';
 import type { Mood } from '@/components/mochi/Mochi';
@@ -17,8 +18,9 @@ import { PushButton } from '@/components/PushButton';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { TopBar } from '@/components/TopBar';
 import { ProgressRing } from '@/components/ui';
-import { daysBetween, todayKey } from '@/lib/dates';
-import { greeting } from '@/lib/mochiLines';
+import { todayKey } from '@/lib/dates';
+import { buildLineCtx, mochiSay, petLine } from '@/lib/mochiLines';
+import { mochiReact } from '@/store/mochiBus';
 import { describeRepeat, habitStreak } from '@/lib/progress';
 import { useHabitToggle } from '@/lib/useHabitToggle';
 import { useDayHabits, useStreaks } from '@/store/selectors';
@@ -31,7 +33,6 @@ export default function IslandHome() {
   const width = Math.min(screenW, 520);
   const insets = useSafeAreaInsets();
 
-  const capyName = useGameStore((s) => s.capyName);
   const placed = useGameStore((s) => s.placed);
   const friends = useGameStore((s) => s.friends);
   const completions = useGameStore((s) => s.completions);
@@ -66,41 +67,89 @@ export default function IslandHome() {
   useEffect(() => {
     if (focused) useGameStore.getState().advanceStory();
   }, [progressNums, focused]);
+  // a friend who arrived but was never met (app closed on the reward screen)
+  const pendingFriend = useGameStore((s) => s.pendingFriend);
+  useEffect(() => {
+    if (!pendingFriend || pending !== null || !focused || busy) return;
+    const t = setTimeout(() => router.push('/friend-reveal'), 1200);
+    return () => clearTimeout(t);
+  }, [pendingFriend, pending, focused, busy]);
   useEffect(() => {
     if (pending === null || !focused || busy) return;
     const t = setTimeout(() => router.push('/story'), 1800);
     return () => clearTimeout(t);
   }, [pending, focused, busy]);
 
+  // ── Mochi talks: a line when you arrive, a new one when you tap him ──
+  const awayRef = useRef(0);
+  const lineTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const say = useCallback((text: string, ms = 6500) => {
+    setLine(text);
+    clearTimeout(lineTimer.current);
+    lineTimer.current = setTimeout(() => setLine(null), ms);
+  }, []);
+  useEffect(() => () => clearTimeout(lineTimer.current), []);
+
+  const contextLine = useCallback(
+    (daysAway: number) => {
+      const s = useGameStore.getState();
+      const ctx = buildLineCtx({
+        time: timeOfDay(),
+        stage: s.storyStage,
+        openHabits: today.open.filter((h) => !today.doneIds.includes(h.id) && !today.skipIds.includes(h.id)).map((h) => h.name),
+        total: today.total,
+        doneCount: today.doneCount,
+        streak: streaks.current,
+        best: streaks.best,
+        daysAway,
+        freezeNotice: s.freezeNotice,
+        hasHabits: s.habits.length > 0,
+        friendIds: Object.keys(s.friends),
+        sessions: s.sessions,
+        today: todayKey(),
+        petToday: s.lastPetDay === todayKey(),
+      });
+      const picked = mochiSay(ctx, s.recentLines);
+      s.rememberLine(picked.id);
+      if (picked.id.startsWith('freeze')) s.clearFreezeNotice();
+      return picked.text;
+    },
+    [today, streaks],
+  );
+
   useFocusEffect(
     useCallback(() => {
       const s = useGameStore.getState();
-      const lastDays = [...Object.keys(s.completions).filter((d) => s.completions[d].length), ...s.sessions.map((x) => x.day)].sort();
-      const last = lastDays[lastDays.length - 1];
-      setLine(
-        greeting({
-          name: s.capyName,
-          time: timeOfDay(),
-          open: today.total - today.doneCount,
-          total: today.total,
-          streak: streaks.current,
-          daysAway: last ? daysBetween(last, todayKey()) : 0,
-          hasHabits: s.habits.length > 0,
-          stage: s.storyStage,
-        }),
-      );
-      const t = setTimeout(() => setLine(null), 5000);
+      const away = s.markSeen();
+      if (away > 0) awayRef.current = away;
+      const firstHelloToday = s.greetedDay !== todayKey();
+      if (firstHelloToday) s.markGreeted();
+      const t = setTimeout(() => {
+        // the first hello of the day after time away gets a happy little welcome
+        if (firstHelloToday && awayRef.current >= 1) mochiReact(awayRef.current >= 2 ? 'excited' : 'happy');
+        say(contextLine(firstHelloToday ? awayRef.current : 0));
+        awayRef.current = 0;
+      }, 700);
       return () => clearTimeout(t);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   );
+
+  const onPet = useCallback(() => {
+    petMochi();
+    const s = useGameStore.getState();
+    // first tap: something about right now; taps while he's talking: a playful line
+    const picked = line ? petLine(s.recentLines) : { id: '', text: contextLine(0) };
+    if (picked.id) s.rememberLine(picked.id);
+    say(picked.text, 5000);
+  }, [line, petMochi, contextLine, say]);
 
   const islandH = width / ISLAND_ASPECT;
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
       <View style={{ width, height: islandH }}>
-        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={petMochi}>
+        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={onPet}>
           {line && <SpeechBubble text={line} left={width * 0.66} top={islandH * 0.27} maxWidth={width * 0.32} />}
         </IslandScene>
         <View style={[styles.topBar, { top: insets.top }]}>
@@ -150,9 +199,12 @@ export default function IslandHome() {
           </Pressable>
         ) : allDone ? (
           <View style={styles.empty}>
-            <AppText style={{ fontSize: 28, lineHeight: 34 }}>♨️</AppText>
-            <AppText variant="bodySm" color={colors.textMuted} center>
-              All done. {capyName} is soaking happily. Rest is part of it too.
+            <Mochi size={84} mood="cozy" showOrange idle />
+            <AppText variant="label" center>
+              All done. Now we do nothing, on purpose.
+            </AppText>
+            <AppText variant="caption" color={colors.textMuted} center>
+              {today.doneCount} small {today.doneCount === 1 ? 'thing' : 'things'} today. The spring felt every one.
             </AppText>
           </View>
         ) : (
@@ -164,7 +216,7 @@ export default function IslandHome() {
                   key={h.id}
                   habit={h}
                   done={today.doneIds.includes(h.id)}
-                  meta={`${describeRepeat(h)}${st.count > 1 ? ` · 🔥 ${st.count}${st.unit === 'week' ? 'w' : ''}` : ''}`}
+                  meta={`${describeRepeat(h)}${st.count > 1 ? ` · ♨ ${st.count}${st.unit === 'week' ? 'w' : ''}` : ''}`}
                   onToggle={toggle}
                   last={i === shown.length - 1}
                 />

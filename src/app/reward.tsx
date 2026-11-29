@@ -20,6 +20,7 @@ import { colors, fonts, radius, space } from '@/theme';
 export default function RewardScreen() {
   const insets = useSafeAreaInsets();
   const reward = useGameStore((s) => s.lastReward);
+  const intention = useGameStore((s) => s.sessions.find((x) => x.id === s.lastReward?.sessionId)?.intention?.trim());
   const capyName = useGameStore((s) => s.capyName);
   const firstFocus = useGameStore((s) => !s.firsts.firstFocus);
   const [note, setNote] = useState('');
@@ -84,21 +85,21 @@ export default function RewardScreen() {
           <Mochi size={190} mood="happy" listen pettable />
         </View>
         <Animated.View entering={FadeInDown.delay(200)} style={{ alignItems: 'center' }}>
-          <AppText style={styles.title}>{reward.minutes} minutes done!</AppText>
-          <AppText color={colors.textMuted} center>
-            {capyName} is beaming. That was real, quiet work.
+          <AppText style={styles.title}>{reward.minutes} minutes. I didn't move once.</AppText>
+          <AppText color={colors.textMuted} center style={{ maxWidth: 300 }}>
+            {intention ? `${intention}, done. That was real, quiet work.` : reward.minutes >= 50 ? 'The steam went all the way up. Birds noticed.' : 'That was real, quiet work. The water noticed.'}
           </AppText>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(350)} style={styles.chips}>
           <Stat value={`+${reward.oranges}`} label="oranges" />
-          <Stat value={`+${reward.xp}`} label="XP" />
-          {reward.leveledUpTo && <Stat value={`Lv ${reward.leveledUpTo}`} label="level up!" highlight />}
+          <Stat value={`+${reward.xp}`} label="warmth" />
+          {reward.leveledUpTo && <Stat value={`Lv ${reward.leveledUpTo}`} label="new title!" highlight />}
         </Animated.View>
         {reward.newFriendId && (
           <Animated.View entering={FadeInDown.delay(500)}>
             <AppText variant="label" color={colors.orangeText}>
-              Someone is peeking at your island…
+              Someone's watching from the water…
             </AppText>
           </Animated.View>
         )}
@@ -108,7 +109,7 @@ export default function RewardScreen() {
         <TextInput
           value={note}
           onChangeText={setNote}
-          placeholder="One line: what did you get done?"
+          placeholder="What did you work on? I'll remember."
           placeholderTextColor={colors.textSoft}
           style={styles.note}
           autoFocus
@@ -117,11 +118,11 @@ export default function RewardScreen() {
       ) : (
         <Pressable onPress={() => setNoteOpen(true)} style={styles.noteLink} accessibilityRole="button">
           <AppText variant="label" color={colors.textMuted}>
-            Add a note (optional)
+            Tell {capyName} what you did
           </AppText>
         </Pressable>
       )}
-      <PushButton label={reward.newFriendId ? 'Meet the visitor' : 'Continue'} onPress={next} />
+      <PushButton label={reward.newFriendId ? 'Meet the visitor' : 'Back to the spring'} onPress={next} />
     </View>
   );
 }

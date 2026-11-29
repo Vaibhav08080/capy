@@ -75,7 +75,7 @@ export default function Onboarding() {
             </AppText>
           </View>
           <PushButton
-            label="I'll help you"
+            label="I'll stay a while"
             onPress={() => {
               mochiReact('excited');
               setStep(1);
@@ -130,7 +130,7 @@ export default function Onboarding() {
               })}
             </View>
           </View>
-          <PushButton label={`Continue with ${picked.length}`} disabled={picked.length === 0} onPress={goToWin} />
+          <PushButton label={`These ${picked.length}, please`} disabled={picked.length === 0} onPress={goToWin} />
         </Animated.View>
       )}
 
@@ -142,10 +142,10 @@ export default function Onboarding() {
           <View style={styles.center}>
             <Mochi size={170} mood={checked ? 'happy' : 'curious'} listen />
             <AppText variant="title" center>
-              {checked ? 'Your first orange!' : 'Already done one today?'}
+              {checked ? 'Oh! An orange washed up!' : 'Done one of these already today?'}
             </AppText>
             <AppText color={colors.textMuted} center>
-              {checked ? `Every habit earns oranges. ${name} will use them to grow the island.` : 'Tap it. Even a little sip counts.'}
+              {checked ? "Every time you do a small thing, an orange washes up. I don't know why. I'm not asking questions." : 'Tap it. Even a tiny bit counts.'}
             </AppText>
             <View style={styles.winCard}>
               <HabitRow habit={firstHabit} done={checked} meta="Every day" onToggle={win} last />
