@@ -18,6 +18,8 @@ import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
 import { IconButton } from '@/components/ui';
 import { formatClock } from '@/lib/dates';
+import { cancelFocusDone, scheduleFocusDone } from '@/lib/reminders';
+import { playSound, setRain } from '@/lib/sound';
 import { mochiReact } from '@/store/mochiBus';
 import type { ActiveSession } from '@/store/types';
 import { elapsedSeconds, sessionIsOver, useGameStore } from '@/store/useGameStore';
@@ -33,6 +35,8 @@ export default function SessionScreen() {
   // When the session ends: finished → reward screen, given up → back to where we came from
   useEffect(() => {
     if (session) return;
+    cancelFocusDone();
+    if (finished.current) playSound('chime');
     if (finished.current) router.replace('/reward');
     else if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -87,6 +91,21 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
 
   const finish = onFinish;
 
+  // soft rain while you focus (toggle in the corner)
+  const ambient = useGameStore((s) => s.ambient);
+  useEffect(() => {
+    setRain(ambient && !paused);
+    return () => setRain(false);
+  }, [ambient, paused]);
+
+  // "focus done" notification, in case you leave the app
+  useEffect(() => {
+    if (!isTimer) return;
+    if (paused) cancelFocusDone();
+    else scheduleFocusDone(session.plannedSeconds - elapsedSeconds(session), capyName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, isTimer]);
+
   return (
     <View style={[styles.root, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.lg }]}>
       <View style={styles.header}>
@@ -95,7 +114,12 @@ function Running({ session, onFinish }: { session: ActiveSession; onFinish: () =
           {session.intention || 'Focus time'}
           {session.strict ? ' · Strict' : ''}
         </AppText>
-        <View style={{ width: 40 }} />
+        <IconButton
+          icon={ambient ? 'weather-rainy' : 'volume-off'}
+          label={ambient ? 'Turn rain sound off' : 'Turn rain sound on'}
+          bg={colors.creamMid}
+          onPress={() => useGameStore.getState().setAmbient(!ambient)}
+        />
       </View>
 
       <View style={styles.center}>

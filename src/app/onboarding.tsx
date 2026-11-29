@@ -66,16 +66,16 @@ export default function Onboarding() {
       {step === 0 && (
         <Animated.View key="s0" entering={FadeIn.duration(400)} style={styles.step}>
           <View style={styles.center}>
-            <Mochi size={220} mood="happy" listen />
+            <Mochi size={220} mood="sad" listen pettable idle />
             <AppText variant="display" center>
               Oh! A visitor.
             </AppText>
             <AppText color={colors.textMuted} center>
-              I'm a capybara on a tiny island. Want to build some gentle habits together?
+              I washed up on a tiny sandbar. The spring here is cold, and it's a bit lonely. But I heard small good habits can warm it up… Will you help me?
             </AppText>
           </View>
           <PushButton
-            label="Let's go"
+            label="I'll help you"
             onPress={() => {
               mochiReact('excited');
               setStep(1);
@@ -87,7 +87,7 @@ export default function Onboarding() {
       {step === 1 && (
         <Animated.View key="s1" entering={FadeInDown.duration(350)} style={styles.step}>
           <View style={styles.center}>
-            <Mochi size={170} mood="curious" listen />
+            <Mochi size={170} mood="curious" listen pettable />
             <AppText variant="title" center>
               What should I be called?
             </AppText>

@@ -46,7 +46,7 @@ function FlyingOrange({ from, to, delay, last, onLand }: { from: { x: number; y:
   useEffect(() => {
     t.value = withDelay(
       delay,
-      withTiming(1, { duration: 620, easing: Easing.inOut(Easing.cubic) }, (finished) => {
+      withTiming(1, { duration: 820, easing: Easing.bezier(0.45, 0, 0.25, 1) }, (finished) => {
         if (finished && last) scheduleOnRN(onLand);
       }),
     );
@@ -79,7 +79,7 @@ function CelebrationView({ title, subtitle, badge }: { title: string; subtitle?:
     return () => clearTimeout(t);
   }, []);
   return (
-    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(200)} style={styles.backdrop}>
+    <Animated.View entering={FadeIn.duration(320)} exiting={FadeOut.duration(320)} style={styles.backdrop}>
       <Pressable style={StyleSheet.absoluteFill} onPress={dismissCelebration} accessibilityLabel="Close" />
       <Animated.View entering={ZoomIn.springify().damping(13)} style={styles.card} pointerEvents="none">
         {badge && (

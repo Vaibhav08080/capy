@@ -2,8 +2,9 @@
  * ISLAND (home) — the living island + one "Today" sheet + one button.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,7 +21,8 @@ import { greeting } from '@/lib/mochiLines';
 import { describeRepeat, habitStreak } from '@/lib/progress';
 import { useHabitToggle } from '@/lib/useHabitToggle';
 import { useDayHabits, useStreaks } from '@/store/selectors';
-import { useGameStore } from '@/store/useGameStore';
+import { nextChapter } from '@/data/story';
+import { storyProgress, useGameStore } from '@/store/useGameStore';
 import { colors, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function IslandHome() {
@@ -35,6 +37,9 @@ export default function IslandHome() {
   const skips = useGameStore((s) => s.skips);
   const hasHabits = useGameStore((s) => s.habits.length > 0);
   const petMochi = useGameStore((s) => s.petMochi);
+  const stage = useGameStore((s) => s.storyStage);
+  const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
+  const next = nextChapter(stage);
   const today = useDayHabits();
   const streaks = useStreaks();
   const toggle = useHabitToggle();
@@ -42,7 +47,7 @@ export default function IslandHome() {
 
   const friendIds = useMemo(() => Object.keys(friends), [friends]);
   const allDone = today.total > 0 && today.doneCount === today.total;
-  const mood: Mood = time === 'night' ? (allDone ? 'asleep' : 'sleepy') : allDone ? 'cozy' : 'neutral';
+  const mood: Mood = time === 'night' ? (allDone ? 'asleep' : 'sleepy') : allDone ? 'cozy' : stage === 0 ? 'thinking' : 'neutral';
 
   // Up to 3 habits: unfinished first
   const shown = useMemo(() => {
@@ -52,6 +57,18 @@ export default function IslandHome() {
 
   // Mochi says one line when you arrive, then it fades away
   const [line, setLine] = useState<string | null>(null);
+  // A chapter unlocked? Play its little cutscene once you're back on the island.
+  const focused = useIsFocused();
+  const pending = useGameStore((s) => s.pendingChapter);
+  useEffect(() => {
+    useGameStore.getState().advanceStory();
+  }, [progressNums, focused]);
+  useEffect(() => {
+    if (pending === null || !focused) return;
+    const t = setTimeout(() => router.push('/story'), 1500);
+    return () => clearTimeout(t);
+  }, [pending, focused]);
+
   useFocusEffect(
     useCallback(() => {
       const s = useGameStore.getState();
@@ -79,12 +96,27 @@ export default function IslandHome() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
       <View style={{ width, height: islandH }}>
-        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} onMochiPet={petMochi}>
+        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={petMochi}>
           {line && <SpeechBubble text={line} left={width * 0.66} top={islandH * 0.27} maxWidth={width * 0.32} />}
         </IslandScene>
         <View style={[styles.topBar, { top: insets.top }]}>
           <TopBar light />
         </View>
+        {next && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/journey')} style={styles.chapter}>
+            <AppText variant="caption" color={colors.orangeText}>
+              CHAPTER {next.n} · {next.title.toUpperCase()}
+            </AppText>
+            <View style={styles.chapterRow}>
+              <AppText variant="label" style={{ flexShrink: 1 }}>
+                {next.goal}
+              </AppText>
+              <AppText variant="label" color={colors.textMuted}>
+                {next.progress(progressNums).join('/')}
+              </AppText>
+            </View>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" onPress={() => router.push('/decorate')} style={styles.decorate}>
           <MaterialCommunityIcons name="brush-variant" size={18} color={colors.text} />
           <AppText variant="label">Decorate</AppText>
@@ -153,6 +185,18 @@ export default function IslandHome() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   topBar: { position: 'absolute', left: space.margin, right: space.margin },
+  chapter: {
+    position: 'absolute',
+    left: space.margin,
+    bottom: 40,
+    maxWidth: '58%',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255,251,243,0.92)',
+    gap: 2,
+  },
+  chapterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   decorate: {
     position: 'absolute',
     right: space.margin,

@@ -26,7 +26,7 @@ export const HabitRow = memo(function HabitRow({ habit, done, skipped, meta, onT
   const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   const press = (e: GestureResponderEvent) => {
-    pop.value = withSequence(withTiming(1.22, { duration: 110 }), withSpring(1, { damping: 8, stiffness: 260 }));
+    pop.value = withSequence(withTiming(1.15, { duration: 160 }), withSpring(1, { damping: 11, stiffness: 160 }));
     onToggle(habit, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
   };
 

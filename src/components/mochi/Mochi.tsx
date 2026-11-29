@@ -1,17 +1,19 @@
 /**
  * <Mochi> — the living capybara.
  *
- *  - `mood`     : his resting expression (neutral, sleepy, cozy…)
- *  - reactions  : short animations triggered with mochiReact('happy') from anywhere
- *  - idle life  : breathing, random blinks, a bobbing orange
- *  - tap to pet : hearts + a happy squish (when `pettable`)
+ *  mood       resting face (neutral, sleepy, cozy…)
+ *  reactions  mochiReact('happy') from anywhere → a short, soft animation
+ *  idle life  slow breathing, blinks, a bobbing orange, and every ~15s a little
+ *             idle act: yawn, look around, hum a tune, blow bubbles, balance the orange
+ *  playful    tap = pet (hearts + purr) · tap 4× fast = the orange falls off (oops!)
+ *             long-press while soaking = he sinks and blows bubbles
+ *  gaze       mochiLook(x) → his eyes follow where you tapped
  *
- * All motion runs on the UI thread with Reanimated. Blinks/expressions are tiny
- * React state changes on a ~200px SVG, which is cheap.
+ * Motion uses slow sine easing and soft springs so everything feels calm, and runs on
+ * the UI thread (Reanimated). Respects "Reduce motion".
  */
-import * as Haptics from 'expo-haptics';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -25,12 +27,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { feedback } from '@/lib/feedback';
+import { playSound } from '@/lib/sound';
 import { useMochiBus, type Reaction } from '@/store/mochiBus';
 import { FURS, MochiArt, OrangeHat, type Accessory, type Eyes, type FurColors, type Mouth } from './MochiArt';
 import { Particles, type ParticleKind } from './Particles';
 
 export type Mood = 'neutral' | 'happy' | 'sleepy' | 'asleep' | 'cozy' | 'curious' | 'thinking' | 'proud' | 'sad';
-
+type Act = 'yawn' | 'lookAround' | 'hum' | 'bubbles' | 'balance' | 'oops' | 'oopsShy' | 'sink';
 type Face = { eyes: Eyes; mouth: Mouth; brows?: 'none' | 'worried' | 'up'; blush?: number };
 
 const MOOD_FACE: Record<Mood, Face> = {
@@ -54,12 +58,24 @@ const REACTION_FACE: Record<Reaction, Face> = {
   proud: { eyes: 'happy', mouth: 'grin', blush: 0.9 },
 };
 
-const REACTION_PARTICLES: Partial<Record<Reaction, ParticleKind>> = {
-  happy: 'sparkle',
-  excited: 'sparkle',
-  loved: 'heart',
-  proud: 'sparkle',
+const ACT_FACE: Record<Act, Face> = {
+  yawn: { eyes: 'closed', mouth: 'o' },
+  lookAround: { eyes: 'open', mouth: 'smile' },
+  hum: { eyes: 'closed', mouth: 'smile', blush: 0.75 },
+  bubbles: { eyes: 'closed', mouth: 'o', blush: 0.6 },
+  balance: { eyes: 'look', mouth: 'flat', brows: 'up' },
+  oops: { eyes: 'wide', mouth: 'o', brows: 'up' },
+  oopsShy: { eyes: 'happy', mouth: 'grin', blush: 1 },
+  sink: { eyes: 'closed', mouth: 'o', blush: 0.6 },
 };
+
+const REACTION_PARTICLES: Partial<Record<Reaction, ParticleKind>> = { happy: 'sparkle', excited: 'sparkle', loved: 'heart', proud: 'sparkle' };
+
+// soft motion presets
+const SOFT = { damping: 14, stiffness: 110, mass: 1 };
+const BOUNCY = { damping: 9, stiffness: 120, mass: 1 };
+const sine = Easing.inOut(Easing.sin);
+const glide = Easing.bezier(0.33, 0, 0.2, 1);
 
 type Props = {
   size: number;
@@ -68,14 +84,16 @@ type Props = {
   colors?: FurColors;
   soaking?: boolean;
   showOrange?: boolean;
-  /** Listen to mochiReact() events (only the main Mochi should). */
+  /** Respond to mochiReact()/mochiLook() (only the main Mochi on screen should). */
   listen?: boolean;
-  /** Tap to pet. */
+  /** Do little idle acts every now and then. */
+  idle?: boolean;
+  /** Tap to pet, multi-tap and long-press goofs. */
   pettable?: boolean;
   onPet?: () => void;
-  /** Turn off idle animation (e.g. tiny thumbnails). */
+  /** No animation at all (thumbnails). */
   still?: boolean;
-  /** Draw as a flat shadow (no blush) — used for the friend reveal. */
+  /** Flat shadow, no blush (friend reveal). */
   silhouette?: boolean;
 };
 
@@ -87,6 +105,7 @@ export const Mochi = memo(function Mochi({
   soaking = false,
   showOrange = true,
   listen = false,
+  idle = false,
   pettable = false,
   onPet,
   still = false,
@@ -96,151 +115,238 @@ export const Mochi = memo(function Mochi({
   const animate = !still && !reduceMotion;
 
   const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [act, setAct] = useState<Act | null>(null);
   const [blinking, setBlinking] = useState(false);
+  const [gaze, setGaze] = useState(0);
   const [burst, setBurst] = useState<{ kind: ParticleKind; id: number } | null>(null);
 
-  // Shared values driving the body transform
   const breathe = useSharedValue(0);
   const hop = useSharedValue(0);
   const tilt = useSharedValue(0);
   const squash = useSharedValue(1);
+  const sink = useSharedValue(0);
   const orangeBob = useSharedValue(0);
+  const orangeTilt = useSharedValue(0);
+  const orangeFall = useSharedValue(0);
 
-  // ── Idle: breathing + bobbing orange ──
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  // ── idle: slow breathing + bobbing orange ──
   useEffect(() => {
     if (!animate) return;
-    breathe.value = withRepeat(withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.sin) }), -1, true);
-    orangeBob.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true);
+    breathe.value = withRepeat(withTiming(1, { duration: 2400, easing: sine }), -1, true);
+    orangeBob.value = withRepeat(withTiming(1, { duration: 1900, easing: sine }), -1, true);
     return () => {
       cancelAnimation(breathe);
       cancelAnimation(orangeBob);
     };
   }, [animate, breathe, orangeBob]);
 
-  // ── Idle: random blinks (only when the eyes are open) ──
-  const face = reaction ? REACTION_FACE[reaction] : MOOD_FACE[mood];
+  const face: Face = act ? ACT_FACE[act] : reaction ? REACTION_FACE[reaction] : MOOD_FACE[mood];
   const eyesOpen = face.eyes === 'open' || face.eyes === 'look';
+
+  // ── idle: blinks (sometimes a double blink) ──
   useEffect(() => {
     if (!animate || !eyesOpen) return;
-    let timer: ReturnType<typeof setTimeout>;
+    let t: ReturnType<typeof setTimeout>;
+    const blink = (then: () => void) => {
+      setBlinking(true);
+      t = setTimeout(() => {
+        setBlinking(false);
+        then();
+      }, 140);
+    };
     const schedule = () => {
-      timer = setTimeout(() => {
-        setBlinking(true);
-        timer = setTimeout(() => {
-          setBlinking(false);
-          schedule();
-        }, 130);
-      }, 2500 + Math.random() * 3500);
+      t = setTimeout(() => blink(() => (Math.random() < 0.25 ? (t = setTimeout(() => blink(schedule), 180)) : schedule())), 2800 + Math.random() * 3800);
     };
     schedule();
-    return () => clearTimeout(timer);
+    return () => clearTimeout(t);
   }, [animate, eyesOpen]);
 
-  // ── Play a reaction ──
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // ── reactions ──
   const play = (r: Reaction) => {
+    setAct(null);
     setReaction(r);
     const particle = REACTION_PARTICLES[r];
     if (particle) setBurst({ kind: particle, id: Date.now() });
-
     if (animate) {
-      const spring = { damping: 9, stiffness: 260 };
       switch (r) {
         case 'happy':
-          tilt.value = withSequence(withTiming(-7, { duration: 90 }), withTiming(7, { duration: 120 }), withTiming(-5, { duration: 110 }), withTiming(4, { duration: 100 }), withSpring(0, spring));
-          hop.value = withSequence(withTiming(-10, { duration: 140 }), withSpring(0, spring));
+          tilt.value = withSequence(withTiming(-5, { duration: 220, easing: sine }), withTiming(5, { duration: 300, easing: sine }), withTiming(-3, { duration: 280, easing: sine }), withSpring(0, SOFT));
+          hop.value = withSequence(withTiming(-9, { duration: 240, easing: glide }), withSpring(0, BOUNCY));
           break;
         case 'excited':
-          hop.value = withSequence(withTiming(-26, { duration: 180, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) }), withTiming(-18, { duration: 160 }), withSpring(0, spring));
-          squash.value = withSequence(withDelay(320, withTiming(0.88, { duration: 70 })), withSpring(1, spring), withDelay(160, withTiming(0.92, { duration: 70 })), withSpring(1, spring));
+          hop.value = withSequence(withTiming(-22, { duration: 280, easing: glide }), withSpring(0, BOUNCY), withDelay(80, withTiming(-12, { duration: 220, easing: glide })), withSpring(0, BOUNCY));
+          squash.value = withSequence(withDelay(300, withTiming(0.92, { duration: 120 })), withSpring(1, BOUNCY));
           break;
         case 'loved':
-          squash.value = withSequence(withTiming(0.9, { duration: 120 }), withSpring(1, { damping: 6, stiffness: 200 }));
-          tilt.value = withSequence(withTiming(4, { duration: 200 }), withSpring(0, spring));
+          squash.value = withSequence(withTiming(0.93, { duration: 200, easing: sine }), withSpring(1, BOUNCY));
+          tilt.value = withSequence(withTiming(4, { duration: 320, easing: sine }), withSpring(0, SOFT));
           break;
         case 'sad':
-          squash.value = withSequence(withTiming(0.95, { duration: 300 }), withDelay(1200, withSpring(1, spring)));
-          hop.value = withSequence(withTiming(4, { duration: 300 }), withDelay(1200, withSpring(0, spring)));
+          squash.value = withSequence(withTiming(0.96, { duration: 500, easing: sine }), withDelay(1300, withSpring(1, SOFT)));
+          hop.value = withSequence(withTiming(4, { duration: 500, easing: sine }), withDelay(1300, withSpring(0, SOFT)));
           break;
         case 'surprised':
-          hop.value = withSequence(withTiming(-12, { duration: 100 }), withSpring(0, spring));
-          squash.value = withSequence(withTiming(1.06, { duration: 100 }), withSpring(1, spring));
+          hop.value = withSequence(withTiming(-10, { duration: 160, easing: glide }), withSpring(0, BOUNCY));
+          squash.value = withSequence(withTiming(1.05, { duration: 160 }), withSpring(1, SOFT));
           break;
         case 'proud':
-          squash.value = withSequence(withTiming(1.07, { duration: 220 }), withDelay(400, withSpring(1, spring)));
+          squash.value = withSequence(withTiming(1.06, { duration: 360, easing: sine }), withDelay(500, withSpring(1, SOFT)));
           break;
       }
     }
-
-    clearTimeout(reactionTimer.current);
-    reactionTimer.current = setTimeout(() => setReaction(null), r === 'sad' ? 2000 : 1400);
+    later(() => setReaction(null), r === 'sad' ? 2200 : 1700);
   };
-  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
-  // Listen to the global bus
-  const busId = useMochiBus((s) => s.id);
-  const lastBusId = useRef(busId);
+  // ── idle acts ──
+  const doAct = (a: Act) => {
+    if (!animate) return;
+    setAct(a);
+    switch (a) {
+      case 'yawn':
+        squash.value = withSequence(withTiming(1.05, { duration: 700, easing: sine }), withTiming(1, { duration: 700, easing: sine }));
+        later(() => setAct(null), 1500);
+        break;
+      case 'lookAround':
+        setGaze(-1);
+        later(() => setGaze(1), 900);
+        later(() => {
+          setGaze(0);
+          setAct(null);
+        }, 1800);
+        break;
+      case 'hum':
+        setBurst({ kind: 'note', id: Date.now() });
+        tilt.value = withSequence(withTiming(-3, { duration: 600, easing: sine }), withTiming(3, { duration: 800, easing: sine }), withTiming(-2, { duration: 700, easing: sine }), withSpring(0, SOFT));
+        later(() => setAct(null), 2400);
+        break;
+      case 'bubbles':
+        setBurst({ kind: 'bubble', id: Date.now() });
+        later(() => setAct(null), 1600);
+        break;
+      case 'balance':
+        orangeTilt.value = withSequence(withTiming(-16, { duration: 400, easing: sine }), withTiming(14, { duration: 500, easing: sine }), withTiming(-8, { duration: 400, easing: sine }), withSpring(0, SOFT));
+        tilt.value = withSequence(withTiming(4, { duration: 400, easing: sine }), withTiming(-4, { duration: 500, easing: sine }), withSpring(0, SOFT));
+        later(() => setAct(null), 1700);
+        break;
+      default:
+        break;
+    }
+  };
+
+  // every 13–22s, maybe do something cute
   useEffect(() => {
-    if (!listen || busId === lastBusId.current) return;
-    lastBusId.current = busId;
+    if (!idle || !animate || mood === 'asleep') return;
+    let t: ReturnType<typeof setTimeout>;
+    const loop = () => {
+      t = setTimeout(() => {
+        const options: Act[] = mood === 'sleepy' ? ['yawn', 'bubbles'] : soaking ? ['yawn', 'lookAround', 'hum', 'bubbles', 'balance'] : ['yawn', 'lookAround', 'hum', 'balance'];
+        doAct(options[Math.floor(Math.random() * options.length)]);
+        loop();
+      }, 13000 + Math.random() * 9000);
+    };
+    loop();
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idle, animate, mood, soaking]);
+
+  // ── goofs ──
+  const taps = useRef<number[]>([]);
+  const oops = () => {
+    setReaction(null);
+    setAct('oops');
+    playSound('pop');
+    orangeFall.value = withSequence(withTiming(1, { duration: 650, easing: Easing.in(Easing.quad) }), withDelay(1100, withTiming(0, { duration: 650, easing: Easing.out(Easing.back(1.6)) })));
+    hop.value = withSequence(withTiming(-8, { duration: 140 }), withSpring(0, BOUNCY));
+    later(() => setAct('oopsShy'), 700);
+    later(() => setAct(null), 2600);
+  };
+  const sinkDown = () => {
+    if (!soaking || !animate) return;
+    setAct('sink');
+    playSound('bubbles');
+    setBurst({ kind: 'bubble', id: Date.now() });
+    sink.value = withSequence(withTiming(1, { duration: 700, easing: sine }), withDelay(1300, withSpring(0, BOUNCY)));
+    later(() => play('happy'), 2100);
+  };
+  const onPress = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 1400), now];
+    if (taps.current.length >= 4 && showOrange) {
+      taps.current = [];
+      oops();
+      return;
+    }
+    feedback.tap();
+    if (taps.current.length === 1) playSound('purr');
+    play('loved');
+    onPet?.();
+  };
+
+  // ── listen to the global bus ──
+  const busId = useMochiBus((s) => s.id);
+  const lookId = useMochiBus((s) => s.lookId);
+  const seen = useRef({ busId, lookId });
+  useEffect(() => {
+    if (!listen || busId === seen.current.busId) return;
+    seen.current.busId = busId;
     const r = useMochiBus.getState().reaction;
     if (r) play(r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busId, listen]);
+  useEffect(() => {
+    if (!listen || lookId === seen.current.lookId) return;
+    seen.current.lookId = lookId;
+    setGaze(useMochiBus.getState().look);
+    later(() => setGaze(0), 1600);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookId, listen]);
 
+  // ── styles ──
   const bodyStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: hop.value },
+      { translateY: hop.value + sink.value * size * 0.22 },
       { rotate: `${tilt.value}deg` },
-      { scaleX: (2 - squash.value) * (1 + breathe.value * 0.012) },
-      { scaleY: squash.value * (1 + breathe.value * 0.025) },
+      { scaleX: (2 - squash.value) * (1 + breathe.value * 0.01) },
+      { scaleY: squash.value * (1 + breathe.value * 0.02) },
     ],
   }));
-  const orangeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: hop.value * 1.15 - orangeBob.value * 2.5 }, { rotate: `${tilt.value * 1.6 + (orangeBob.value - 0.5) * 6}deg` }],
-  }));
+  const orangeStyle = useAnimatedStyle(() => {
+    const f = orangeFall.value;
+    return {
+      transform: [
+        { translateY: hop.value * 1.1 + sink.value * size * 0.22 - orangeBob.value * 2 + size * (0.62 * f * f - 0.22 * f) },
+        { translateX: f * size * 0.3 },
+        { rotate: `${tilt.value * 1.5 + orangeTilt.value + (orangeBob.value - 0.5) * 5 + f * 300}deg` },
+      ],
+    };
+  });
 
   const eyes: Eyes = blinking && eyesOpen ? 'closed' : face.eyes;
   const orangeSize = size * 0.24;
+  const hasOrange = showOrange && accessory !== 'chef' && accessory !== 'nightcap' && accessory !== 'helmet';
 
   const content = (
     <View style={{ width: size, height: size }}>
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'bottom' }, bodyStyle]}>
-        <MochiArt
-          size={size}
-          eyes={eyes}
-          mouth={face.mouth}
-          brows={face.brows}
-          blush={silhouette ? 0 : face.blush}
-          accessory={accessory}
-          colors={colors}
-          soaking={soaking}
-        />
+        <MochiArt size={size} eyes={eyes} mouth={face.mouth} brows={face.brows} blush={silhouette ? 0 : face.blush} accessory={accessory} colors={colors} soaking={soaking} gaze={gaze} />
       </Animated.View>
-      {showOrange && accessory !== 'chef' && accessory !== 'nightcap' && accessory !== 'helmet' && (
-        <Animated.View
-          pointerEvents="none"
-          style={[{ position: 'absolute', left: size / 2 - orangeSize / 2, top: size * 0.215 - orangeSize * 0.92 }, orangeStyle]}
-        >
+      {hasOrange && (
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size / 2 - orangeSize / 2, top: size * 0.215 - orangeSize * 0.92 }, orangeStyle]}>
           <OrangeHat size={orangeSize} />
         </Animated.View>
       )}
-      {(mood === 'sleepy' || mood === 'asleep') && !reaction && animate && <Particles kind="z" size={size} loop />}
+      {(mood === 'sleepy' || mood === 'asleep') && !reaction && !act && animate && <Particles kind="z" size={size} loop />}
       {burst && <Particles key={burst.id} kind={burst.kind} size={size} />}
     </View>
   );
 
   if (!pettable) return content;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Pet your capybara"
-      onPress={() => {
-        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        play('loved');
-        onPet?.();
-      }}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel="Pet your capybara" accessibilityHint="Tap to pet. Long press to see what happens." onPress={onPress} onLongPress={sinkDown} delayLongPress={450}>
       {content}
     </Pressable>
   );

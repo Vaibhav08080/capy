@@ -110,3 +110,12 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - [ ] Home-screen widget
 - [ ] Rive version of Mochi (needs a development build, not Expo Go)
 - [ ] Visit a friend's island (Supabase)
+
+## v3 — story, feel, sound
+
+- **Story** (`src/data/story.ts`, `src/app/story.tsx`): Mochi starts on a cold, foggy sandbar. 6 chapters, each unlocked by something real (3 checks → first focus → first decoration → first friend → level 4 → 4 friends). Each plays a short tap-through cutscene, the island grows (`IslandScene stage`), and you get oranges. Replay any chapter from Journey → "The story so far".
+- **Soothing motion**: slow sine easing + soft springs everywhere, memoized island layers (no full-SVG re-renders), calmer steam, smoother friend walk.
+- **Goofy Mochi** (`Mochi.tsx`): idle acts every ~15s (yawn, look around, hum, bubbles, orange balancing), eyes follow your taps, tap 4× fast → orange falls off, long-press → he sinks and blows bubbles.
+- **Interactive island**: tap water/sand (ripple + Mochi looks), palms (shake + coconut), boat, critters (hop), friends (hop + say their line).
+- **Sound** (`src/lib/sound.ts`, `assets/sounds/`): soft generated plok/pop/chime/purr/bubbles + rain loop during focus. Toggles in Journey and in the session.
+- **Reminders** (`src/lib/reminders.ts`): optional daily nudge (9am/1pm/7pm) and a "focus done" notification.

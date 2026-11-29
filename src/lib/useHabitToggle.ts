@@ -12,6 +12,7 @@ import { useGameStore } from '@/store/useGameStore';
 import { type DayKey, todayKey } from './dates';
 import { ALL_DONE_BONUS, BACKFILL_DAYS } from './progress';
 import { feedback } from './feedback';
+import { playSound } from './sound';
 
 export function useHabitToggle(day: DayKey = todayKey()) {
   return useCallback(
@@ -24,10 +25,12 @@ export function useHabitToggle(day: DayKey = todayKey()) {
       }
       if (!result.done) {
         feedback.soft();
+        playSound('pop');
         return;
       }
 
       feedback.success();
+      playSound(result.leveledUpTo ? 'levelup' : result.allDoneBonus ? 'chime' : 'plok');
       mochiReact(result.allDoneBonus ? 'proud' : 'happy');
       if (result.oranges > 0) flyOranges(point, result.oranges);
       else showToast('Fixed! (+XP, oranges are for today only)');

@@ -4,13 +4,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Mochi } from '@/components/mochi/Mochi';
 import { Particles } from '@/components/mochi/Particles';
 import { PushButton } from '@/components/PushButton';
+import { playSound } from '@/lib/sound';
 import { getFriend, RARITY_COLOR, RARITY_LABEL } from '@/data/friends';
 import { feedback } from '@/lib/feedback';
 import { useGameStore } from '@/store/useGameStore';
@@ -26,10 +27,11 @@ export default function FriendReveal() {
   const wobble = useSharedValue(0);
 
   useEffect(() => {
-    wobble.value = withRepeat(withSequence(withTiming(-6, { duration: 90 }), withTiming(6, { duration: 90 })), 7, true);
+    wobble.value = withRepeat(withSequence(withTiming(-5, { duration: 180, easing: Easing.inOut(Easing.sin) }), withTiming(5, { duration: 180, easing: Easing.inOut(Easing.sin) })), 4, true);
     const t = setTimeout(() => {
       setRevealed(true);
       feedback.big();
+      playSound('levelup');
     }, 1500);
     return () => clearTimeout(t);
   }, [wobble]);

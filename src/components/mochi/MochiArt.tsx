@@ -36,6 +36,8 @@ type Props = {
   colors?: FurColors;
   /** Hide feet/shadow (used when soaking in the hot spring). */
   soaking?: boolean;
+  /** Where he's looking: -1 (left) … 1 (right). Moves the pupils. */
+  gaze?: number;
 };
 
 export const MochiArt = memo(function MochiArt({
@@ -47,6 +49,7 @@ export const MochiArt = memo(function MochiArt({
   accessory = 'none',
   colors = FURS.mochi,
   soaking = false,
+  gaze = 0,
 }: Props) {
   const c = colors;
   return (
@@ -81,7 +84,9 @@ export const MochiArt = memo(function MochiArt({
       <Ellipse cx={52} cy={94} rx={10} ry={5.5} fill="#F29C97" opacity={blush} />
       <Ellipse cx={148} cy={94} rx={10} ry={5.5} fill="#F29C97" opacity={blush} />
 
-      <EyesShape kind={eyes} />
+      <G transform={`translate(${gaze * 4} 0)`}>
+        <EyesShape kind={eyes} />
+      </G>
       {brows === 'worried' && (
         <G>
           <Path d="M58 54 Q64 51 74 56" fill="none" stroke={LINE} strokeWidth={2.8} strokeLinecap="round" />

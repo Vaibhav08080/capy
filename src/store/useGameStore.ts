@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { rollNewFriend } from '@/data/friends';
+import { CHAPTERS, nextChapter, type StoryProgress } from '@/data/story';
 import { getItem } from '@/data/items';
 import { addDays, daysBetween, type DayKey, toDayKey, todayKey } from '@/lib/dates';
 import {
@@ -34,6 +35,14 @@ type GameState = {
   hasOnboarded: boolean;
   capyName: string;
   haptics: boolean;
+  sound: boolean;
+  /** Soft rain during focus sessions. */
+  ambient: boolean;
+  /** Daily reminder hour (0..23) or null for off. */
+  reminderHour: number | null;
+  /** Story: chapters completed (= island stage) and a chapter waiting to be shown. */
+  storyStage: number;
+  pendingChapter: number | null;
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -74,6 +83,12 @@ type GameActions = {
   completeOnboarding: (name: string, habits: Omit<Habit, 'id' | 'createdOn'>[]) => void;
   setCapyName: (name: string) => void;
   setHaptics: (on: boolean) => void;
+  setSound: (on: boolean) => void;
+  setAmbient: (on: boolean) => void;
+  setReminderHour: (hour: number | null) => void;
+  /** Unlock the next chapter if its goal is met. Returns the chapter number unlocked, or null. */
+  advanceStory: () => number | null;
+  clearPendingChapter: () => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -104,6 +119,11 @@ const initialState = (): GameState => ({
   hasOnboarded: false,
   capyName: 'Mochi',
   haptics: true,
+  sound: true,
+  ambient: true,
+  reminderHour: null,
+  storyStage: 0,
+  pendingChapter: null,
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -125,6 +145,17 @@ const initialState = (): GameState => ({
   bond: 0,
   lastPetDay: null,
 });
+
+/** Numbers the story chapters check against. */
+export function storyProgress(s: Pick<GameState, 'completions' | 'sessions' | 'inventory' | 'friends' | 'xp'>): StoryProgress {
+  return {
+    totalChecks: Object.values(s.completions).reduce((n, ids) => n + ids.length, 0),
+    focusDone: s.sessions.filter((x) => x.completed).length,
+    itemsOwned: Object.values(s.inventory).reduce((n, c) => n + c, 0),
+    friends: Object.keys(s.friends).length,
+    level: levelInfo(s.xp).level,
+  };
+}
 
 /** Seconds of real focus (excludes paused time). */
 export function elapsedSeconds(session: ActiveSession, now = Date.now()): number {
@@ -155,6 +186,19 @@ export const useGameStore = create<GameState & GameActions>()(
       },
       setCapyName: (name) => set({ capyName: name.trim() || 'Mochi' }),
       setHaptics: (on) => set({ haptics: on }),
+      setSound: (on) => set({ sound: on }),
+      setAmbient: (on) => set({ ambient: on }),
+      setReminderHour: (hour) => set({ reminderHour: hour }),
+
+      advanceStory: () => {
+        const s = get();
+        const chapter = nextChapter(s.storyStage);
+        if (!chapter || s.pendingChapter !== null) return null;
+        if (!chapter.unlocked(storyProgress(s))) return null;
+        set({ storyStage: s.storyStage + 1, pendingChapter: chapter.n, oranges: s.oranges + chapter.reward });
+        return chapter.n;
+      },
+      clearPendingChapter: () => set({ pendingChapter: null }),
       markFirst: (key) => set((s) => ({ firsts: { ...s.firsts, [key]: true } })),
       resetProgress: () => set({ ...initialState() }),
 
@@ -316,7 +360,7 @@ export const useGameStore = create<GameState & GameActions>()(
         if (used >= owned) return null;
         const uid = makeId();
         const jitter = () => (Math.random() - 0.5) * 0.16;
-        set({ placed: [...s.placed, { uid, itemId, x: 0.5 + jitter(), y: 0.7 + jitter() * 0.5, flipped: false }] });
+        set({ placed: [...s.placed, { uid, itemId, x: 0.5 + jitter(), y: 0.66 + jitter() * 0.4, flipped: false }] });
         return uid;
       },
 
@@ -363,7 +407,7 @@ export const useGameStore = create<GameState & GameActions>()(
     {
       name: 'capy-save-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       // Don't save the transient reward screen data forever
       partialize: (s) => {
         const { lastReward: _unused, ...rest } = s;
@@ -371,6 +415,14 @@ export const useGameStore = create<GameState & GameActions>()(
       },
       migrate: (persisted, version) => {
         const old = (persisted ?? {}) as Record<string, any>;
+        if (version === 2) {
+          // v3 adds the story: give existing players the chapters they've already earned (silently)
+          const merged = { ...initialState(), ...old } as GameState;
+          const p = storyProgress(merged);
+          let stage = 0;
+          while (CHAPTERS[stage]?.unlocked(p)) stage++;
+          return { ...merged, storyStage: stage };
+        }
         if (version < 2) {
           // v1 → v2: keep progress, drop items that no longer exist, rename fields
           const known = (id: string) => !!getItem(id);

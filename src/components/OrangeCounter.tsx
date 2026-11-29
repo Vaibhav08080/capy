@@ -41,7 +41,7 @@ export function OrangeCounter({ startFrom }: { startFrom?: number } = {}) {
   useEffect(() => {
     if (landedId === 0) return;
     setShown(useGameStore.getState().oranges);
-    pop.value = withSequence(withTiming(1.25, { duration: 110 }), withSpring(1, { damping: 7, stiffness: 260 }));
+    pop.value = withSequence(withTiming(1.18, { duration: 150 }), withSpring(1, { damping: 10, stiffness: 160 }));
   }, [landedId, pop]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));

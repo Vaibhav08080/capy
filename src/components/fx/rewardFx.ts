@@ -6,6 +6,8 @@
  */
 import { create } from 'zustand';
 
+import { playSound } from '@/lib/sound';
+
 type Point = { x: number; y: number };
 export type Flight = { id: number; from: Point; count: number };
 export type Celebration = { id: number; title: string; subtitle?: string; badge?: string };
@@ -35,6 +37,7 @@ export function flyOranges(from: Point | null, amount: number) {
 }
 
 export function landFlight(id: number) {
+  playSound('pop');
   useFx.setState((s) => ({ flights: s.flights.filter((f) => f.id !== id), landedId: s.landedId + 1 }));
 }
 

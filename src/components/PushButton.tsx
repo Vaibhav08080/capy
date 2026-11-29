@@ -44,7 +44,7 @@ export function PushButton({ label, icon, trailing, onPress, variant = 'orange',
         pressed.value = withTiming(1, { duration: 70 });
       }}
       onPressOut={() => {
-        pressed.value = withSpring(0, { damping: 12, stiffness: 300 });
+        pressed.value = withSpring(0, { damping: 14, stiffness: 220 });
       }}
       onPress={onPress}
       style={[{ height: height + LIP, opacity: disabled ? 0.45 : 1 }, style]}

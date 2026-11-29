@@ -80,7 +80,7 @@ export default function Decorate() {
 
       <View style={styles.islandWrap}>
         <Pressable onPress={() => setSelected(null)} accessibilityLabel="Deselect">
-          <IslandScene width={width} placed={placed} hideItems>
+          <IslandScene width={width} placed={placed} hideItems interactive={false} stage={useGameStore.getState().storyStage}>
             {[...placed]
               .sort((a, b) => a.y - b.y)
               .map((p) => (
@@ -217,7 +217,7 @@ function Draggable({ item, width, height, selected, onSelect, onDrop }: { item: 
 
   // a squash-and-stretch "plop" when an item first appears
   useEffect(() => {
-    lift.value = withSequence(withTiming(1.25, { duration: 120 }), withSpring(1, { damping: 7 }));
+    lift.value = withSequence(withTiming(1.15, { duration: 180 }), withSpring(1, { damping: 11, stiffness: 140 }));
   }, [lift]);
   useEffect(() => {
     dx.value = 0;
@@ -226,7 +226,7 @@ function Draggable({ item, width, height, selected, onSelect, onDrop }: { item: 
 
   const commit = (tx: number, ty: number) => {
     if (Math.abs(tx) < 2 && Math.abs(ty) < 2) return;
-    const p = clampToIsland(item.x + tx / width, item.y + ty / height);
+    const p = clampToIsland(item.x + tx / width, item.y + ty / height, useGameStore.getState().storyStage);
     onDrop(item.uid, p.x, p.y);
     feedback.soft();
     setTimeout(() => {

@@ -2,9 +2,11 @@
  * JOURNEY — you and Mochi: level, streaks, this week, habits, friends, settings.
  * Everything "numbers" lives here, one tap away from the calm home screen.
  */
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionSheet } from '@/components/ActionSheet';
@@ -12,12 +14,14 @@ import { AppText } from '@/components/AppText';
 import { Mochi } from '@/components/mochi/Mochi';
 import { PushButton } from '@/components/PushButton';
 import { showToast } from '@/components/Toast';
-import { IconButton, ProgressBar, SectionTitle } from '@/components/ui';
+import { Chip, IconButton, ProgressBar, SectionTitle } from '@/components/ui';
 import { FRIENDS, RARITY_COLOR } from '@/data/friends';
+import { CHAPTERS } from '@/data/story';
+import { askPermission, scheduleDailyReminder } from '@/lib/reminders';
 import { addDays, fromDayKey, todayKey } from '@/lib/dates';
 import { consistency } from '@/lib/progress';
 import { useLevel, useStreaks } from '@/store/selectors';
-import { useGameStore } from '@/store/useGameStore';
+import { storyProgress, useGameStore } from '@/store/useGameStore';
 import { colors, fonts, radius, space } from '@/theme';
 
 const SHADOW = { fur: '#D8CBBB', dark: '#CDBFAE', belly: '#D8CBBB', muzzle: '#CDBFAE' };
@@ -32,7 +36,21 @@ export default function Journey() {
   const freezes = useGameStore((s) => s.freezes);
   const bond = useGameStore((s) => s.bond);
   const haptics = useGameStore((s) => s.haptics);
-  const { setCapyName, setHaptics, resetProgress, petMochi } = useGameStore.getState();
+  const { setCapyName, setHaptics, setSound, setAmbient, resetProgress, petMochi } = useGameStore.getState();
+  const sound = useGameStore((s) => s.sound);
+  const ambient = useGameStore((s) => s.ambient);
+  const reminderHour = useGameStore((s) => s.reminderHour);
+  const stage = useGameStore((s) => s.storyStage);
+  const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
+  const chooseReminder = async (hour: number | null) => {
+    if (hour !== null && !(await askPermission())) {
+      showToast(Platform.OS === 'web' ? 'Reminders work in the phone app' : 'Allow notifications in Settings first');
+      return;
+    }
+    useGameStore.getState().setReminderHour(hour);
+    scheduleDailyReminder(hour, capyName);
+    showToast(hour === null ? 'Reminder off' : 'See you then 🍊');
+  };
   const level = useLevel();
   const streaks = useStreaks();
   const [name, setName] = useState(capyName);
@@ -119,6 +137,40 @@ export default function Journey() {
         </>
       )}
 
+      {/* story */}
+      <SectionTitle right={<AppText variant="caption" color={colors.textSoft}>{stage} of {CHAPTERS.length}</AppText>}>The story so far</SectionTitle>
+      <View style={[styles.card, { paddingVertical: space.sm, marginBottom: space.lg }]}>
+        {CHAPTERS.map((c, i) => {
+          const unlocked = c.n <= stage;
+          const isNext = c.n === stage + 1;
+          return (
+            <Pressable
+              key={c.n}
+              disabled={!unlocked}
+              onPress={() => router.push({ pathname: '/story', params: { chapter: String(c.n) } })}
+              accessibilityRole="button"
+              accessibilityLabel={unlocked ? `Replay chapter ${c.n}, ${c.title}` : `Chapter ${c.n}, locked`}
+              style={[styles.habitRow, i < CHAPTERS.length - 1 && styles.divider]}
+            >
+              <View style={[styles.chapterNum, unlocked && { backgroundColor: colors.orange }]}>
+                <AppText variant="label" color={unlocked ? colors.white : colors.textSoft}>
+                  {c.n}
+                </AppText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="label" color={unlocked || isNext ? colors.text : colors.textSoft}>
+                  {unlocked || isNext ? c.title : '???'}
+                </AppText>
+                <AppText variant="caption" color={colors.textMuted}>
+                  {unlocked ? c.reveal : isNext ? `${c.goal} · ${c.progress(progressNums).join('/')}` : 'Keep going to find out'}
+                </AppText>
+              </View>
+              {unlocked && <MaterialCommunityIcons name="play-circle-outline" size={22} color={colors.orangeText} />}
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* friends */}
       <SectionTitle right={<AppText variant="caption" color={colors.textSoft}>{Object.keys(friends).length} of {FRIENDS.length}</AppText>}>Island friends</SectionTitle>
       <View style={styles.friends}>
@@ -164,12 +216,33 @@ export default function Journey() {
           <Switch value={haptics} onValueChange={setHaptics} trackColor={{ false: colors.sandDeep, true: colors.tealDark }} thumbColor={colors.white} />
         </View>
         <View style={styles.settingRow}>
+          <AppText style={{ flex: 1 }}>Sounds</AppText>
+          <Switch value={sound} onValueChange={setSound} trackColor={{ false: colors.sandDeep, true: colors.tealDark }} thumbColor={colors.white} />
+        </View>
+        <View style={styles.settingRow}>
+          <AppText style={{ flex: 1 }}>Rain while focusing</AppText>
+          <Switch value={ambient} onValueChange={setAmbient} trackColor={{ false: colors.sandDeep, true: colors.tealDark }} thumbColor={colors.white} />
+        </View>
+        <View style={[styles.settingRow, { flexWrap: 'wrap', paddingVertical: 8 }]}>
+          <View style={{ flex: 1, minWidth: 140 }}>
+            <AppText>Daily nudge</AppText>
+            <AppText variant="caption" color={colors.textMuted}>
+              One gentle note from {capyName}
+            </AppText>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {REMINDER_OPTIONS.map((o) => (
+              <Chip key={o.label} label={o.label} active={reminderHour === o.hour} onPress={() => chooseReminder(o.hour)} />
+            ))}
+          </View>
+        </View>
+        <View style={styles.settingRow}>
           <AppText style={{ flex: 1 }}>Start over</AppText>
           <PushButton label="Reset" height={40} variant="cream" style={{ width: 96 }} onPress={() => setConfirmReset(true)} />
         </View>
       </View>
       <AppText variant="caption" color={colors.textSoft} center style={{ marginTop: space.lg }}>
-        Capy v2 · free forever · your data stays on this phone
+        Capy v3 · free forever · your data stays on this phone
       </AppText>
 
       <ActionSheet
@@ -193,6 +266,13 @@ export default function Journey() {
     </ScrollView>
   );
 }
+
+const REMINDER_OPTIONS = [
+  { label: 'Off', hour: null },
+  { label: '9am', hour: 9 },
+  { label: '1pm', hour: 13 },
+  { label: '7pm', hour: 19 },
+];
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
@@ -222,5 +302,6 @@ const styles = StyleSheet.create({
   friend: { width: '22.5%', alignItems: 'center', gap: 4 },
   friendArt: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   input: { flex: 1, minWidth: 0, height: 46, borderRadius: radius.full, backgroundColor: colors.background, paddingHorizontal: 16, fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+  chapterNum: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.creamMid, alignItems: 'center', justifyContent: 'center' },
   settingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
 });
