@@ -58,12 +58,18 @@ export function monthName(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long' });
 }
 
-/** 125 seconds → "02:05" */
+/** 125 → "02:05", 3725 → "1:02:05" */
 export function formatClock(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds));
-  const minutes = Math.floor(s / 60);
-  const seconds = s % 60;
-  return `${pad(minutes)}:${pad(seconds)}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+}
+
+/** "Nov 29" */
+export function formatShortDate(key: DayKey): string {
+  return fromDayKey(key).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** 381 seconds → "6m 21s" */

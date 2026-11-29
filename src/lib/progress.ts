@@ -1,95 +1,107 @@
 /**
- * Pure game-math helpers (no React, no store) so they are easy to read and test.
+ * Pure game rules (no React, no store) — easy to read, tweak and test.
  */
-import { addDays, daysBetween, type DayKey, todayKey, weekdayIndex, weekOf } from './dates';
 import type { Habit } from '@/store/types';
+import { addDays, daysBetween, type DayKey, todayKey, weekdayIndex, weekOf } from './dates';
 
 // ───────────────────────── Levels ─────────────────────────
 
-/** Every level needs the same amount of XP — simple and predictable. */
 export const XP_PER_LEVEL = 200;
 
+const TITLES = ['Newcomer', 'Puddle Paddler', 'Spring Sitter', 'Onsen Regular', 'Steam Whisperer', 'Island Keeper', 'Yuzu Sage', 'Island Elder'];
+
 export function levelInfo(totalXp: number) {
-  const level = Math.floor(totalXp / XP_PER_LEVEL) + 1;
-  const xpIntoLevel = totalXp % XP_PER_LEVEL;
+  const level = Math.floor(Math.max(0, totalXp) / XP_PER_LEVEL) + 1;
+  const xpIntoLevel = Math.max(0, totalXp) % XP_PER_LEVEL;
   return {
     level,
+    title: TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 2))],
     xpIntoLevel,
     xpForNext: XP_PER_LEVEL,
-    progress: xpIntoLevel / XP_PER_LEVEL, // 0..1
+    progress: xpIntoLevel / XP_PER_LEVEL,
   };
 }
 
 // ───────────────────────── Rewards ─────────────────────────
 
-export const HABIT_REWARD = { oranges: 10, xp: 10 };
+export const HABIT_REWARD = { oranges: 5, xp: 10 };
+/** Extra oranges the first time all of today's habits are done. */
+export const ALL_DONE_BONUS = 20;
+/** You can fix check-ins up to this many days back (XP only, no oranges). */
+export const BACKFILL_DAYS = 2;
 
-/** Focus reward: 1 orange + 2 XP per minute. Hardcore mode gives 1.5x. */
-export function focusReward(minutes: number, hardcore: boolean) {
-  const multiplier = hardcore ? 1.5 : 1;
-  return {
-    oranges: Math.round(minutes * multiplier),
-    xp: Math.round(minutes * 2 * multiplier),
-  };
+export const MAX_REWARDED_MINUTES = 120;
+export const STOPWATCH_LIMIT_MIN = 180;
+
+/** Focus: 1 orange + 2 XP per minute, capped. Strict mode gives 1.5x. */
+export function focusReward(minutes: number, strict: boolean) {
+  const m = Math.min(MAX_REWARDED_MINUTES, Math.max(0, minutes));
+  const mult = strict ? 1.5 : 1;
+  return { oranges: Math.round(m * mult), xp: Math.round(m * 2 * mult) };
 }
 
-/** Chance that a completed focus session attracts a new capybara friend. */
-export const FRIEND_DROP_CHANCE = 0.15;
+/** Longer sessions attract friends more often: 1% per 5 minutes, max 15%. */
+export function friendChance(minutes: number) {
+  return Math.min(0.15, Math.floor(minutes / 5) * 0.01);
+}
+/** After this many completed sessions without a friend, one is guaranteed. */
+export const FRIEND_PITY = 8;
 
 // ───────────────────────── Habit schedule ─────────────────────────
 
 /**
- * Should this habit appear on a given day?
- *  - daily    → on the selected weekdays
- *  - everyN   → every N days, counted from the day it was created
- *  - perWeek  → every day, until the weekly target is reached
+ * Is a habit scheduled on a day?
+ *  - daily   → selected weekdays
+ *  - everyN  → every N days from creation
+ *  - perWeek → every day is "allowed"; progress is counted per week instead
  */
-export function isHabitDue(habit: Habit, day: DayKey, completions: Record<DayKey, string[]>): boolean {
+export function isHabitDue(habit: Habit, day: DayKey): boolean {
   if (day < habit.createdOn) return false;
-
   switch (habit.repeat.type) {
     case 'daily':
       return habit.repeat.weekdays.includes(weekdayIndex(day));
-
     case 'everyN':
       return daysBetween(habit.createdOn, day) % habit.repeat.n === 0;
-
-    case 'perWeek': {
-      const doneToday = completions[day]?.includes(habit.id) ?? false;
-      if (doneToday) return true; // keep showing it so it can be un-checked
-      const doneThisWeek = weekOf(day).filter((d) => completions[d]?.includes(habit.id)).length;
-      return doneThisWeek < habit.repeat.timesPerWeek;
-    }
+    case 'perWeek':
+      return true;
   }
+}
+
+export function weeklyCount(habit: Habit, day: DayKey, completions: Record<DayKey, string[]>) {
+  return weekOf(day).filter((d) => completions[d]?.includes(habit.id)).length;
+}
+
+/** Does this habit still need doing today? (weekly habits stop once their target is met) */
+export function isHabitOpen(habit: Habit, day: DayKey, completions: Record<DayKey, string[]>) {
+  if (!isHabitDue(habit, day)) return false;
+  if (habit.repeat.type !== 'perWeek') return true;
+  const doneToday = completions[day]?.includes(habit.id) ?? false;
+  return doneToday || weeklyCount(habit, day, completions) < habit.repeat.timesPerWeek;
 }
 
 export function describeRepeat(habit: Habit): string {
   const r = habit.repeat;
   if (r.type === 'daily') {
-    if (r.weekdays.length === 7) return 'Daily';
+    if (r.weekdays.length === 7) return 'Every day';
     if (r.weekdays.join() === '0,1,2,3,4') return 'Weekdays';
+    if (r.weekdays.join() === '5,6') return 'Weekends';
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return r.weekdays.map((i) => names[i]).join(', ');
+    return r.weekdays.map((i) => names[i]).join(' · ');
   }
   if (r.type === 'everyN') return `Every ${r.n} days`;
-  return `${r.timesPerWeek}x / week`;
+  return `${r.timesPerWeek}× a week`;
 }
 
 // ───────────────────────── Streaks ─────────────────────────
 
-/** Days on which the user did *something* (a habit or a finished focus session). */
-export function activeDaySet(completions: Record<DayKey, string[]>, focusDays: DayKey[]): Set<DayKey> {
-  const set = new Set<DayKey>(focusDays);
-  for (const [day, ids] of Object.entries(completions)) {
-    if (ids.length > 0) set.add(day);
-  }
+/** A day counts if the user did anything: a habit, a finished focus session, or a Hot-Spring Day (freeze). */
+export function activeDaySet(completions: Record<DayKey, string[]>, focusDays: DayKey[], frozenDays: DayKey[] = []): Set<DayKey> {
+  const set = new Set<DayKey>([...focusDays, ...frozenDays]);
+  for (const [day, ids] of Object.entries(completions)) if (ids.length > 0) set.add(day);
   return set;
 }
 
-/**
- * Current streak = consecutive active days ending today.
- * If today isn't done *yet*, the streak from yesterday still counts (it's not broken until midnight).
- */
+/** Consecutive active days ending today (today not done yet doesn't break it). */
 export function currentStreak(active: Set<DayKey>, today: DayKey = todayKey()): number {
   let day = active.has(today) ? today : addDays(today, -1);
   let streak = 0;
@@ -114,21 +126,55 @@ export function bestStreak(active: Set<DayKey>): number {
 }
 
 /**
- * How many times in a row a habit was done on the days it was *due*.
- * Days when the habit wasn't scheduled are skipped, so "Mon/Wed/Fri" habits
- * don't lose their streak on Tuesday. Today never breaks the streak.
+ * A habit's own streak.
+ *  - daily/everyN: consecutive scheduled days done (unscheduled days are skipped, skips are forgiven)
+ *  - perWeek: consecutive weeks where the target was met (returned in weeks)
  */
-export function habitStreak(habit: Habit, completions: Record<DayKey, string[]>, today = todayKey()): number {
-  let streak = 0;
+export function habitStreak(
+  habit: Habit,
+  completions: Record<DayKey, string[]>,
+  skips: Record<DayKey, string[]> = {},
+  today = todayKey(),
+): { count: number; unit: 'day' | 'week' } {
+  if (habit.repeat.type === 'perWeek') {
+    const target = habit.repeat.timesPerWeek;
+    let count = 0;
+    let weekDay = today;
+    for (let i = 0; i < 104; i++) {
+      const met = weeklyCount(habit, weekDay, completions) >= target;
+      if (met) count++;
+      else if (i > 0) break; // the current week can still be in progress
+      weekDay = addDays(weekDay, -7);
+      if (weekOf(weekDay)[6] < habit.createdOn) break;
+    }
+    return { count, unit: 'week' };
+  }
+  let count = 0;
   for (let i = 0; i < 366; i++) {
     const day = addDays(today, -i);
     if (day < habit.createdOn) break;
-    const done = completions[day]?.includes(habit.id) ?? false;
-    if (done) {
-      streak++;
-    } else if (i > 0 && isHabitDue(habit, day, completions)) {
-      break; // a missed due day (not today) ends the streak
-    }
+    if (completions[day]?.includes(habit.id)) count++;
+    else if (i > 0 && isHabitDue(habit, day) && !skips[day]?.includes(habit.id)) break;
   }
-  return streak;
+  return { count, unit: 'day' };
+}
+
+/** Share of scheduled days (since creation, last `days` days) that were done. Weekly habits: share of weeks met. */
+export function consistency(habit: Habit, completions: Record<DayKey, string[]>, days = 30, today = todayKey()) {
+  if (habit.repeat.type === 'perWeek') {
+    const weeks = Math.max(1, Math.ceil(Math.min(days, daysBetween(habit.createdOn, today) + 1) / 7));
+    let met = 0;
+    for (let w = 0; w < weeks; w++) if (weeklyCount(habit, addDays(today, -7 * w), completions) >= habit.repeat.timesPerWeek) met++;
+    return met / weeks;
+  }
+  let due = 0;
+  let done = 0;
+  for (let i = 0; i < days; i++) {
+    const day = addDays(today, -i);
+    if (day < habit.createdOn) break;
+    if (!isHabitDue(habit, day)) continue;
+    due++;
+    if (completions[day]?.includes(habit.id)) done++;
+  }
+  return due ? done / due : 0;
 }

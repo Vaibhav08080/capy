@@ -1,9 +1,12 @@
-# 🦫 Capy — cozy habit & focus island
+# 🦫 Capy v2: a cozy habit & focus island
 
-A free, offline gamified habit tracker. Do habits and focus sessions → earn 🍊 oranges + XP →
-decorate your capybara's hot-spring island → attract capybara friends.
+A free, offline habit tracker + focus timer. A capybara lives on your island.
+Do habits and focus sessions to earn 🍊 oranges, decorate the island, and meet capybara friends.
 
-Built with **Expo SDK 58 + Expo Router + TypeScript**. Design comes from Google Stitch (see `design/`).
+**Expo SDK 58 · Expo Router · TypeScript · zustand · Reanimated · react-native-svg**
+
+Every character, the island and every decoration is **drawn in code (SVG)**. There are no image
+files, so every part can animate (Mochi's eyes, mouth, ears, the orange on his head…).
 
 ---
 
@@ -11,104 +14,99 @@ Built with **Expo SDK 58 + Expo Router + TypeScript**. Design comes from Google 
 
 ```bash
 cd ~/Desktop/capy-app
-npm install          # first time only
-npx expo start       # then scan the QR code with the Expo Go app on your Android phone
+npm install
+npx expo start --tunnel     # then open it in Expo Go on your phone
 ```
 
-- Press `w` in the terminal to open it in the browser.
-- Press `a` to open it in an Android emulator (if you have one).
-- `npm run typecheck` checks for TypeScript errors.
-
-> Everything runs in **Expo Go**, so no Android Studio is needed while developing.
+Press `w` in the terminal to open it in the browser.
 
 ---
 
-## 🗂️ Folder structure
+## 🗂️ Structure
 
 ```
 src/
-├── app/                    ← every file here is a SCREEN (Expo Router)
-│   ├── _layout.tsx         root: fonts, splash, navigation stack
-│   ├── onboarding.tsx      3 welcome slides
-│   ├── (tabs)/             the 5 bottom tabs
-│   │   ├── _layout.tsx     tab navigator + custom TabBar
-│   │   ├── index.tsx       🏝️ Island (home)
-│   │   ├── habits.tsx      ✅ Habits (tap past days to fix check-ins)
-│   │   ├── focus.tsx       ⏱️ Focus (switches between setup / running)
-│   │   ├── shop.tsx        🏮 Island Bazaar
-│   │   └── stats.tsx       📊 Journey / stats
-│   ├── add-habit.tsx       "Plant a New Habit" sheet
-│   ├── edit-island.tsx     drag & drop decorations
-│   ├── friends.tsx         Capybara Club collection
-│   ├── reward.tsx          session complete 🎉
-│   └── settings.tsx        rename capy, reset
+├── app/                       ← screens (Expo Router: every file = a route)
+│   ├── _layout.tsx            fonts, splash, daily rollover, global effects layer
+│   ├── onboarding.tsx         4 steps: meet → name → pick habits → first check-in
+│   ├── (tabs)/                Island · Habits · Focus
+│   ├── session.tsx            running focus timer (full screen)
+│   ├── reward.tsx             "25 minutes done!" + oranges fly into the counter
+│   ├── friend-reveal.tsx      silhouette → new friend
+│   ├── decorate.tsx           shop + drag & drop placement in one screen
+│   ├── journey.tsx            level, streaks, stats, friends, settings
+│   └── habit-editor.tsx       add / edit a habit
 │
-├── components/             reusable UI
-│   ├── ui.tsx              Card, Pill, Chip, ProgressBar, ProgressRing, IconBubble…
-│   ├── PushButton.tsx      chunky 3D button with press animation
-│   ├── IslandScene.tsx     island image + floating decorations
-│   ├── HabitCard.tsx       one habit row
-│   ├── focus/              FocusSetup, FocusRunning, TimerRing, QuitWarning
-│   └── …                   AppText, AppHeader, Screen, TabBar, Toast, ConfirmSheet
+├── components/
+│   ├── mochi/
+│   │   ├── MochiArt.tsx       the capybara drawn in SVG (eyes, mouths, accessories, fur colours)
+│   │   ├── Mochi.tsx          ⭐ the living Mochi: moods, reactions, blinking, breathing, pet-to-love
+│   │   └── Particles.tsx      hearts, sparkles, Zzz
+│   ├── island/
+│   │   ├── IslandScene.tsx    the island: water, onsen, steam, palms, boat, friends wandering
+│   │   └── ItemArt.tsx        every decoration drawn in SVG
+│   ├── fx/                    flying oranges + celebration overlay (rendered once at the root)
+│   └── …                      TopBar, TabBar, HabitRow, OrangeCounter, PushButton, ActionSheet, Toast, ui
 │
-├── store/                  app state (zustand, saved with AsyncStorage)
-│   ├── useGameStore.ts     ⭐ ALL data + actions live here
-│   ├── selectors.ts        derived values: level, streaks, today's progress
-│   └── types.ts            Habit, FocusSession, PlacedItem…
+├── store/
+│   ├── useGameStore.ts        ⭐ all data + actions (saved on the phone, with migrations)
+│   ├── selectors.ts           level, streaks, today's habits
+│   ├── mochiBus.ts            mochiReact('happy') → Mochi reacts from anywhere
+│   └── types.ts
 │
-├── lib/                    pure logic (no React) → easy to read & test
-│   ├── dates.ts            "YYYY-MM-DD" day keys, formatting
-│   └── progress.ts         XP/levels, rewards, habit schedule, streaks
+├── lib/
+│   ├── progress.ts            game rules: rewards, levels, schedules, streaks, consistency
+│   ├── useHabitToggle.ts      everything that happens when you tick a habit
+│   ├── mochiLines.ts          Mochi's voice (authored, context-aware lines)
+│   ├── feedback.ts            haptics (respects the setting)
+│   └── dates.ts
 │
-├── data/                   static content
-│   ├── items.ts            shop items (price, level lock)
-│   ├── friends.ts          capybara friends + rarity drop logic
-│   ├── habitPresets.ts     templates, emoji, tints, starter habits
-│   └── images.ts           every illustration in one place
-│
-└── theme/                  colors, fonts, spacing (from Stitch DESIGN.md)
+├── data/                      shop items, friends, habit templates
+└── theme/                     colours (60/30/10), 5 type sizes, spacing
 ```
 
 **Where do I change…?**
 
-| I want to… | Edit |
+| I want to… | File |
 |---|---|
-| Change rewards / XP per level / friend drop chance | `src/lib/progress.ts` |
-| Add a shop item | `src/data/items.ts` |
-| Add a capybara friend | `src/data/friends.ts` (+ image in `assets/images/friends/`) |
-| Change colours / fonts | `src/theme/colors.ts`, `src/theme/typography.ts` |
-| Add new saved data | `src/store/useGameStore.ts` (add field + action) |
+| Rewards, XP per level, friend chance, streak rules | `src/lib/progress.ts` |
+| Mochi's expressions / reactions | `src/components/mochi/Mochi.tsx` |
+| How Mochi looks, or add an accessory | `src/components/mochi/MochiArt.tsx` |
+| Add a decoration | `src/data/items.ts` + a drawing in `src/components/island/ItemArt.tsx` |
+| Add a friend | `src/data/friends.ts` (pick an accessory + fur colour) |
+| What Mochi says | `src/lib/mochiLines.ts` |
 
 ---
 
-## ⚙️ How the important parts work
+## 🎭 How Mochi comes alive
 
-- **State** — one zustand store, persisted to the phone. Components select only what they need
-  (`useGameStore((s) => s.oranges)`), so they only re-render when that value changes.
-- **Focus timer** — we store `startedAt` + paused time, not a ticking counter. Remaining time is
-  always calculated from the clock, so the timer is correct even if the app is closed and reopened.
-  Only the running-timer screen re-renders each second.
-- **Hardcore mode** — if the app goes to the background, the session ends (no rewards).
-- **Smooth animations** — button presses, the timer ring, dragging items, floating bubbles all use
-  Reanimated and run on the UI thread, so they stay 60fps even when JS is busy.
-- **Edit island** — item positions are saved as percentages (0–1) of the island frame, so they
-  look the same on every screen size.
+- **Moods** (resting face): neutral, happy, curious, thinking, cozy, sleepy, asleep, proud, sad
+- **Reactions** (short animations): `mochiReact('happy' | 'excited' | 'loved' | 'surprised' | 'proud' | 'sad')`
+- **Idle life**: breathing, random blinks every 2.5–6s, the orange bobs, Zzz when sleepy
+- **Tap Mochi** to pet him: hearts and a squish. The first pet each day raises your bond.
+- All motion runs on the UI thread (Reanimated), so it stays smooth on low-end Android.
+  Respects the system **Reduce motion** setting.
+
+## 🎮 Economy v2
+
+| Action | Reward |
+|---|---|
+| Habit (today) | +5 🍊 +10 XP |
+| All of today's habits | +20 🍊 bonus (once a day) |
+| Fixing a past day (max 2 days back) | +10 XP, no oranges |
+| Focus | +1 🍊 +2 XP per minute (max 120 min), ×1.5 in Strict mode |
+| Friend | 1% per 5 focus minutes (max 15%), guaranteed after 8 sessions without one |
+| Hot-Spring Days | 2 to start. A missed day is covered automatically. Earn 1 back every 7 days (max 3). |
+
+Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 
 ---
 
-## 🛣️ Next steps (v2 ideas)
+## 🛣️ Next
 
-- [ ] Split the island into layers (sand, onsen, trees…) and replace emoji items with real PNG sprites
-- [ ] Capybara mascot in **Rive** with moods (happy / sad / sleepy / focused)
-- [ ] Code animations: palm sway, onsen steam particles, boat bobbing, day/night tint
-- [ ] Ambient sounds (rain, waves) with `expo-audio`
-- [ ] Reminder notifications with `expo-notifications`
+- [ ] Reminders + an Android foreground notification for the timer (`expo-notifications`)
+- [ ] Sounds (plok, chime, purr) with a toggle
+- [ ] Dark "Evening Island" theme
 - [ ] Home-screen widget
-- [ ] Optional Supabase login → cloud backup, weekly leaderboard, visit friends' islands
-- [ ] Publish: `npx eas-cli@latest build -p android` → upload to Play Console
-
----
-
-## 🎨 Design
-
-`design/` has the original Stitch export (screens as PNG + HTML, and `DESIGN.md` with all tokens).
+- [ ] Rive version of Mochi (needs a development build, not Expo Go)
+- [ ] Visit a friend's island (Supabase)

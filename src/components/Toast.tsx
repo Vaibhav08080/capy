@@ -38,7 +38,7 @@ export function ToastHost() {
       pointerEvents="none"
       style={[styles.toast, { top: insets.top + 10 }]}
     >
-      <AppText variant="labelLg" color={colors.cream} center>
+      <AppText variant="label" color={colors.cream} center>
         {message}
       </AppText>
     </Animated.View>

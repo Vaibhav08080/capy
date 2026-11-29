@@ -1,0 +1,224 @@
+/**
+ * The running focus session — full screen, no tab bar, nothing to distract.
+ * Time is always computed from timestamps, so it stays correct if the app is closed.
+ */
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { router } from 'expo-router';
+import { memo, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
+
+import { ActionSheet } from '@/components/ActionSheet';
+import { AppText } from '@/components/AppText';
+import { Mochi } from '@/components/mochi/Mochi';
+import { PushButton } from '@/components/PushButton';
+import { showToast } from '@/components/Toast';
+import { IconButton } from '@/components/ui';
+import { formatClock } from '@/lib/dates';
+import { mochiReact } from '@/store/mochiBus';
+import type { ActiveSession } from '@/store/types';
+import { elapsedSeconds, sessionIsOver, useGameStore } from '@/store/useGameStore';
+import { colors, fonts, space } from '@/theme';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const STRICT_GRACE_MS = 10_000;
+
+export default function SessionScreen() {
+  const session = useGameStore((s) => s.activeSession);
+  const finished = useRef(false);
+
+  // When the session ends: finished → reward screen, given up → back to where we came from
+  useEffect(() => {
+    if (session) return;
+    if (finished.current) router.replace('/reward');
+    else if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [session]);
+
+  if (!session) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  return (
+    <Running
+      session={session}
+      onFinish={() => {
+        finished.current = true;
+        useGameStore.getState().finishSession();
+      }}
+    />
+  );
+}
+
+function Running({ session, onFinish }: { session: ActiveSession; onFinish: () => void }) {
+  const insets = useSafeAreaInsets();
+  const capyName = useGameStore((s) => s.capyName);
+  const { pauseSession, resumeSession, giveUpSession } = useGameStore.getState();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const paused = session.pausedAt !== null;
+  const isTimer = session.mode === 'timer';
+
+  // keep the screen on (native only)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    activateKeepAwakeAsync('focus').catch(() => {});
+    return () => {
+      deactivateKeepAwake('focus').catch(() => {});
+    };
+  }, []);
+
+  // Strict mode: leaving for more than 10s ends the session (a quick glance is forgiven)
+  const leftAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!session.strict) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') leftAt.current = Date.now();
+      if (state === 'active' && leftAt.current) {
+        const away = Date.now() - leftAt.current;
+        leftAt.current = null;
+        if (away > STRICT_GRACE_MS && useGameStore.getState().activeSession) {
+          giveUpSession();
+          showToast(`You were away a while. ${capyName} saved your minutes in stats.`);
+        }
+      }
+    });
+    return () => sub.remove();
+  }, [session.strict, capyName, giveUpSession]);
+
+  const finish = onFinish;
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.lg }]}>
+      <View style={styles.header}>
+        <IconButton icon="chevron-down" label="Minimize" bg={colors.creamMid} onPress={() => router.back()} />
+        <AppText variant="label" color={colors.textMuted} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
+          {session.intention || 'Focus time'}
+          {session.strict ? ' · Strict' : ''}
+        </AppText>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <View style={styles.center}>
+        <Clock session={session} onDone={finish} />
+        <AppText variant="bodySm" color={colors.textMuted} center style={{ marginTop: space.lg }}>
+          {paused ? `${capyName} is waiting for you.` : `${capyName} is soaking beside you.`}
+        </AppText>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        {isTimer ? (
+          <PushButton
+            label={paused ? 'Resume' : 'Pause'}
+            icon={paused ? 'play' : 'pause'}
+            variant={paused ? 'orange' : 'cream'}
+            onPress={() => {
+              if (paused) {
+                resumeSession();
+                mochiReact('happy');
+              } else pauseSession();
+            }}
+          />
+        ) : (
+          <PushButton label="Finish" icon="check" onPress={finish} disabled={elapsedSeconds(session) < 60} />
+        )}
+        <Pressable style={styles.end} onPress={() => setConfirmEnd(true)} accessibilityRole="button">
+          <MaterialCommunityIcons name="flag-outline" size={16} color={colors.textMuted} />
+          <AppText variant="label" color={colors.textMuted}>
+            End early
+          </AppText>
+        </Pressable>
+      </View>
+
+      <ActionSheet
+        visible={confirmEnd}
+        title="End this session?"
+        message={`${capyName} will save your spot. The minutes still count in your stats, but no oranges this time.`}
+        onClose={() => setConfirmEnd(false)}
+        actions={[
+          { label: 'Keep going', icon: 'play', onPress: () => mochiReact('happy') },
+          {
+            label: 'End session',
+            icon: 'flag-outline',
+            tone: 'danger',
+            onPress: () => {
+              giveUpSession();
+              mochiReact('sad');
+            },
+          },
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Ticks once a second; the ring tweens between seconds on the UI thread so it moves smoothly. Only this re-renders. */
+const Clock = memo(function Clock({ session, onDone }: { session: ActiveSession; onDone: () => void }) {
+  const [, setTick] = useState(0);
+  const paused = session.pausedAt !== null;
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const isTimer = session.mode === 'timer';
+  const elapsed = elapsedSeconds(session);
+  const remaining = isTimer ? Math.max(0, session.plannedSeconds - elapsed) : 0;
+  const progress = isTimer ? Math.min(1, elapsed / session.plannedSeconds) : (elapsed % 3600) / 3600;
+
+  const doneRef = useRef(false);
+  useEffect(() => {
+    if (!doneRef.current && sessionIsOver(session)) {
+      doneRef.current = true;
+      onDone();
+    }
+  });
+
+  const size = 280;
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = useSharedValue(progress);
+  useEffect(() => {
+    p.value = withTiming(progress, { duration: 1000, easing: Easing.linear });
+  }, [p, progress]);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: c * p.value }));
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.sandDeep} strokeWidth={stroke} fill="none" />
+        {/* the ring depletes as time passes (linear = honest) */}
+        <AnimatedCircle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={colors.teal}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${c} ${c}`}
+          animatedProps={arc}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View style={styles.pool}>
+        <View style={{ marginTop: 18 }}>
+          <Mochi size={120} mood={paused ? 'neutral' : 'cozy'} soaking listen />
+        </View>
+        <View style={styles.water} />
+      </View>
+      <AppText style={styles.clock}>{formatClock(isTimer ? remaining : elapsed)}</AppText>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.margin },
+  header: { flexDirection: 'row', alignItems: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  end: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
+  pool: { position: 'absolute', top: 40, width: 160, height: 112, borderRadius: 80, overflow: 'hidden', alignItems: 'center', backgroundColor: colors.tealSoft },
+  water: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 34, backgroundColor: '#9FE6E0', borderTopLeftRadius: 40, borderTopRightRadius: 40 },
+  clock: { position: 'absolute', bottom: 54, fontFamily: fonts.black, fontSize: 44, lineHeight: 52, color: colors.text, fontVariant: ['tabular-nums'] },
+});

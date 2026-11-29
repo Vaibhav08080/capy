@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FCECCE",
+        "backgroundColor": "#8FDFD8",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "com.capy.habits",

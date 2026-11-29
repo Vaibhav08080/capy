@@ -1,63 +1,44 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import type { ComponentProps, ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { colors, radius } from '@/theme';
 import { AppText } from './AppText';
 
-type Variant = 'orange' | 'teal' | 'brown' | 'cream' | 'green';
+type Variant = 'orange' | 'teal' | 'brown' | 'cream';
 
-/** face colour, darker "lip" colour underneath, text colour */
 const VARIANTS: Record<Variant, { face: string; lip: string; text: string }> = {
-  orange: { face: colors.orange, lip: colors.orangeDark, text: colors.white },
-  teal: { face: colors.teal, lip: '#45ADA7', text: colors.white },
+  orange: { face: colors.orange, lip: colors.orangeLip, text: colors.white },
+  teal: { face: colors.tealDark, lip: '#0A5F5A', text: colors.white },
   brown: { face: colors.brownDark, lip: colors.brownDeep, text: colors.white },
   cream: { face: colors.creamMid, lip: colors.sandDeep, text: colors.text },
-  green: { face: colors.green, lip: colors.greenDark, text: colors.white },
 };
 
-const LIP = 4; // height of the 3D bottom edge (Duolingo-style)
+const LIP = 4;
 
 type Props = {
-  label?: string;
+  label: string;
   icon?: ComponentProps<typeof MaterialCommunityIcons>['name'];
-  /** Extra content shown after the label, e.g. a "+25 XP" badge. */
   trailing?: ReactNode;
   onPress?: () => void;
   variant?: Variant;
   height?: number;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  children?: ReactNode;
 };
 
-/**
- * Chunky pill button that physically "presses down" when tapped.
- * The press animation runs on the UI thread (Reanimated), so it stays smooth
- * even if JavaScript is busy.
- */
-export function PushButton({
-  label,
-  icon,
-  trailing,
-  onPress,
-  variant = 'orange',
-  height = 56,
-  disabled,
-  style,
-  children,
-}: Props) {
+/** Chunky pill button that presses down onto its lip (UI-thread animation, always smooth). */
+export function PushButton({ label, icon, trailing, onPress, variant = 'orange', height = 56, disabled, style }: Props) {
   const v = VARIANTS[variant];
   const pressed = useSharedValue(0);
-
-  const faceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: pressed.value * LIP }],
-  }));
+  const faceStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pressed.value * LIP }] }));
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPressIn={() => {
         pressed.value = withTiming(1, { duration: 70 });
@@ -65,27 +46,16 @@ export function PushButton({
       onPressOut={() => {
         pressed.value = withSpring(0, { damping: 12, stiffness: 300 });
       }}
-      onPress={() => {
-        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress?.();
-      }}
-      style={[{ height: height + LIP, opacity: disabled ? 0.5 : 1 }, style]}
+      onPress={onPress}
+      style={[{ height: height + LIP, opacity: disabled ? 0.45 : 1 }, style]}
     >
-      {/* the darker lip sits underneath */}
       <View style={[styles.layer, { top: LIP, height, backgroundColor: v.lip }]} />
-      {/* the face moves down onto the lip when pressed */}
       <Animated.View style={[styles.layer, styles.face, { height, backgroundColor: v.face }, faceStyle]}>
-        {children ?? (
-          <>
-            {icon && <MaterialCommunityIcons name={icon} size={20} color={v.text} />}
-            {label && (
-              <AppText variant="headlineSm" color={v.text}>
-                {label}
-              </AppText>
-            )}
-            {trailing}
-          </>
-        )}
+        {icon && <MaterialCommunityIcons name={icon} size={20} color={v.text} />}
+        <AppText variant="headline" color={v.text} numberOfLines={1}>
+          {label}
+        </AppText>
+        {trailing}
       </Animated.View>
     </Pressable>
   );
@@ -93,5 +63,5 @@ export function PushButton({
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.full },
-  face: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20 },
+  face: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
 });

@@ -1,97 +1,141 @@
 /**
- * The whole app state lives in ONE zustand store, saved to the phone with AsyncStorage.
- * There is no server — everything works offline.
+ * The whole app state in ONE zustand store, saved on the phone (AsyncStorage). No server.
  *
- * Reading:   const oranges = useGameStore((s) => s.oranges);
- * Writing:   useGameStore.getState().toggleHabit(id, day)  (or pick the action with a selector)
+ * Read:   const oranges = useGameStore((s) => s.oranges);
+ * Write:  useGameStore.getState().toggleHabit(id)
  *
- * Tip: always select the *smallest* piece of state you need — components only
- * re-render when their selected value changes. That keeps the app smooth.
+ * Select the smallest piece you need so components only re-render when it changes.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { rollNewFriend } from '@/data/friends';
-import { starterHabits } from '@/data/habitPresets';
 import { getItem } from '@/data/items';
-import { type DayKey, todayKey } from '@/lib/dates';
-import { FRIEND_DROP_CHANCE, HABIT_REWARD, focusReward, levelInfo } from '@/lib/progress';
-import type { ActiveSession, FocusMode, FocusSession, Habit, PlacedItem, SessionReward } from './types';
+import { addDays, daysBetween, type DayKey, toDayKey, todayKey } from '@/lib/dates';
+import {
+  activeDaySet,
+  ALL_DONE_BONUS,
+  BACKFILL_DAYS,
+  FRIEND_PITY,
+  focusReward,
+  friendChance,
+  HABIT_REWARD,
+  isHabitOpen,
+  levelInfo,
+  STOPWATCH_LIMIT_MIN,
+} from '@/lib/progress';
+import type { ActiveSession, FocusMode, FocusSession, Habit, PlacedItem, SessionReward, ToggleResult } from './types';
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 type GameState = {
-  // Profile
+  // profile
   hasOnboarded: boolean;
   capyName: string;
+  haptics: boolean;
+  /** One-time "first win" moments already shown. */
+  firsts: Record<string, boolean>;
 
-  // Economy
+  // economy
   oranges: number;
   xp: number;
 
-  // Habits: completions[day] = list of habit ids done that day
+  // habits
   habits: Habit[];
   completions: Record<DayKey, string[]>;
+  /** Oranges actually paid for each check (so un-checking takes back exactly that). key = `${day}|${id}` */
+  paid: Record<string, number>;
+  skips: Record<DayKey, string[]>;
+  bonusDays: Record<DayKey, boolean>;
 
-  // Focus
+  // streak protection ("Hot-Spring Days")
+  freezes: number;
+  frozenDays: DayKey[];
+  lastRollover: DayKey | null;
+
+  // focus
   activeSession: ActiveSession | null;
   sessions: FocusSession[];
+  sessionsSinceFriend: number;
   lastReward: SessionReward | null;
 
-  // Island
-  inventory: Record<string, number>; // itemId → how many bought
+  // island
+  inventory: Record<string, number>;
   placed: PlacedItem[];
-
-  // Friends: friendId → day unlocked
   friends: Record<string, DayKey>;
+
+  // bond with Mochi
+  bond: number;
+  lastPetDay: DayKey | null;
 };
 
 type GameActions = {
-  completeOnboarding: () => void;
+  completeOnboarding: (name: string, habits: Omit<Habit, 'id' | 'createdOn'>[]) => void;
   setCapyName: (name: string) => void;
+  setHaptics: (on: boolean) => void;
+  markFirst: (key: string) => void;
   resetProgress: () => void;
 
   addHabit: (habit: Omit<Habit, 'id' | 'createdOn'>) => void;
+  updateHabit: (id: string, patch: Partial<Omit<Habit, 'id' | 'createdOn'>>) => void;
   deleteHabit: (id: string) => void;
-  /** Check/uncheck a habit for a day. Returns true if it is now done. */
-  toggleHabit: (habitId: string, day?: DayKey) => boolean;
+  toggleHabit: (habitId: string, day?: DayKey) => ToggleResult | null;
+  toggleSkip: (habitId: string, day?: DayKey) => void;
 
-  startSession: (options: { intention: string; mode: FocusMode; minutes: number; hardcore: boolean }) => void;
+  startSession: (o: { intention: string; mode: FocusMode; minutes: number; strict: boolean }) => void;
   pauseSession: () => void;
   resumeSession: () => void;
-  /** Finish successfully → rewards. Returns the reward (also saved as lastReward). */
   finishSession: () => SessionReward | null;
-  /** Quit early → no rewards. */
   giveUpSession: () => void;
   addSessionNote: (sessionId: string, note: string) => void;
 
-  buyItem: (itemId: string) => { ok: true } | { ok: false; reason: string };
-  placeItem: (itemId: string) => void;
+  buyItem: (itemId: string) => { ok: true; uid: string } | { ok: false; reason: string };
+  placeItem: (itemId: string) => string | null;
   moveItem: (uid: string, x: number, y: number) => void;
   flipItem: (uid: string) => void;
   storeItem: (uid: string) => void;
+
+  petMochi: () => boolean; // true if it raised the bond today
+  dailyRollover: () => void;
 };
 
 const initialState = (): GameState => ({
   hasOnboarded: false,
   capyName: 'Mochi',
-  oranges: 100, // a little starting gift so the shop isn't locked on day one
+  haptics: true,
+  firsts: {},
+  oranges: 60,
   xp: 0,
-  habits: starterHabits(todayKey()),
+  habits: [],
   completions: {},
+  paid: {},
+  skips: {},
+  bonusDays: {},
+  freezes: 2,
+  frozenDays: [],
+  lastRollover: null,
   activeSession: null,
   sessions: [],
+  sessionsSinceFriend: 0,
   lastReward: null,
   inventory: {},
   placed: [],
   friends: {},
+  bond: 0,
+  lastPetDay: null,
 });
 
-/** Seconds of real focus so far (excludes paused time). Works even after the app was closed. */
+/** Seconds of real focus (excludes paused time). */
 export function elapsedSeconds(session: ActiveSession, now = Date.now()): number {
   const end = session.pausedAt ?? now;
   return Math.max(0, (end - session.startedAt - session.pausedTotalMs) / 1000);
+}
+
+/** Has a timer session already run out (or a stopwatch hit its limit)? */
+export function sessionIsOver(session: ActiveSession, now = Date.now()) {
+  const e = elapsedSeconds(session, now);
+  return session.mode === 'timer' ? e >= session.plannedSeconds : e >= STOPWATCH_LIMIT_MIN * 60;
 }
 
 export const useGameStore = create<GameState & GameActions>()(
@@ -100,162 +144,252 @@ export const useGameStore = create<GameState & GameActions>()(
       ...initialState(),
 
       // ───────────── Profile ─────────────
-      completeOnboarding: () => set({ hasOnboarded: true }),
+      completeOnboarding: (name, habits) => {
+        const today = todayKey();
+        set({
+          hasOnboarded: true,
+          capyName: name.trim() || 'Mochi',
+          habits: habits.map((h) => ({ ...h, id: makeId(), createdOn: today })),
+          lastRollover: today,
+        });
+      },
       setCapyName: (name) => set({ capyName: name.trim() || 'Mochi' }),
-      resetProgress: () => set({ ...initialState(), hasOnboarded: true }),
+      setHaptics: (on) => set({ haptics: on }),
+      markFirst: (key) => set((s) => ({ firsts: { ...s.firsts, [key]: true } })),
+      resetProgress: () => set({ ...initialState() }),
 
       // ───────────── Habits ─────────────
-      addHabit: (habit) =>
-        set((s) => ({ habits: [...s.habits, { ...habit, id: makeId(), createdOn: todayKey() }] })),
+      addHabit: (habit) => set((s) => ({ habits: [...s.habits, { ...habit, id: makeId(), createdOn: todayKey() }] })),
+
+      updateHabit: (id, patch) => set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
 
       deleteHabit: (id) =>
         set((s) => ({
           habits: s.habits.filter((h) => h.id !== id),
-          // also forget its check-ins so stats stay correct
-          completions: Object.fromEntries(
-            Object.entries(s.completions).map(([day, ids]) => [day, ids.filter((x) => x !== id)]),
-          ),
+          completions: Object.fromEntries(Object.entries(s.completions).map(([d, ids]) => [d, ids.filter((x) => x !== id)])),
         })),
 
       toggleHabit: (habitId, day = todayKey()) => {
-        const doneIds = get().completions[day] ?? [];
-        const wasDone = doneIds.includes(habitId);
-        const sign = wasDone ? -1 : 1;
+        const s = get();
+        const today = todayKey();
+        const age = daysBetween(day, today);
+        if (age < 0 || age > BACKFILL_DAYS) return null; // future or too old
 
-        set((s) => ({
-          completions: {
-            ...s.completions,
-            [day]: wasDone ? doneIds.filter((id) => id !== habitId) : [...doneIds, habitId],
-          },
-          // un-checking takes the reward back (never below zero)
-          oranges: Math.max(0, s.oranges + sign * HABIT_REWARD.oranges),
-          xp: Math.max(0, s.xp + sign * HABIT_REWARD.xp),
-        }));
-        return !wasDone;
+        const ids = s.completions[day] ?? [];
+        const wasDone = ids.includes(habitId);
+        const key = `${day}|${habitId}`;
+        const before = levelInfo(s.xp).level;
+
+        if (wasDone) {
+          // take back exactly what this check paid (+ the day's bonus if it no longer applies)
+          const refund = s.paid[key] ?? 0;
+          const { [key]: _, ...paid } = s.paid;
+          const lostBonus = s.bonusDays[day] && day === today;
+          set({
+            completions: { ...s.completions, [day]: ids.filter((id) => id !== habitId) },
+            paid,
+            bonusDays: lostBonus ? { ...s.bonusDays, [day]: false } : s.bonusDays,
+            oranges: s.oranges - refund - (lostBonus ? ALL_DONE_BONUS : 0),
+            xp: Math.max(0, s.xp - HABIT_REWARD.xp),
+          });
+          return { done: false, oranges: -(refund + (lostBonus ? ALL_DONE_BONUS : 0)), allDoneBonus: false, leveledUpTo: null };
+        }
+
+        // checking: oranges only for today, XP always
+        const gain = day === today ? HABIT_REWARD.oranges : 0;
+        const nextIds = [...ids, habitId];
+        const nextCompletions = { ...s.completions, [day]: nextIds };
+        const open = s.habits.filter((h) => isHabitOpen(h, day, nextCompletions));
+        const allDone = day === today && open.length > 0 && open.every((h) => nextIds.includes(h.id));
+        const bonus = allDone && !s.bonusDays[day];
+        const xp = s.xp + HABIT_REWARD.xp;
+        const after = levelInfo(xp).level;
+
+        set({
+          completions: nextCompletions,
+          skips: { ...s.skips, [day]: (s.skips[day] ?? []).filter((x) => x !== habitId) },
+          paid: gain ? { ...s.paid, [key]: gain } : s.paid,
+          bonusDays: bonus ? { ...s.bonusDays, [day]: true } : s.bonusDays,
+          oranges: s.oranges + gain + (bonus ? ALL_DONE_BONUS : 0),
+          xp,
+        });
+        return { done: true, oranges: gain + (bonus ? ALL_DONE_BONUS : 0), allDoneBonus: bonus, leveledUpTo: after > before ? after : null };
       },
 
+      toggleSkip: (habitId, day = todayKey()) =>
+        set((s) => {
+          const list = s.skips[day] ?? [];
+          return { skips: { ...s.skips, [day]: list.includes(habitId) ? list.filter((x) => x !== habitId) : [...list, habitId] } };
+        }),
+
       // ───────────── Focus ─────────────
-      startSession: ({ intention, mode, minutes, hardcore }) =>
+      startSession: ({ intention, mode, minutes, strict }) =>
         set({
           activeSession: {
-            intention: intention.trim() || 'Deep focus',
+            intention: intention.trim(),
             mode,
             plannedSeconds: mode === 'timer' ? minutes * 60 : 0,
-            hardcore,
+            strict,
             startedAt: Date.now(),
             pausedAt: null,
             pausedTotalMs: 0,
           },
         }),
 
-      pauseSession: () =>
-        set((s) =>
-          s.activeSession && !s.activeSession.pausedAt
-            ? { activeSession: { ...s.activeSession, pausedAt: Date.now() } }
-            : s,
-        ),
+      pauseSession: () => set((s) => (s.activeSession && !s.activeSession.pausedAt ? { activeSession: { ...s.activeSession, pausedAt: Date.now() } } : s)),
 
       resumeSession: () =>
         set((s) => {
           const a = s.activeSession;
           if (!a?.pausedAt) return s;
-          return {
-            activeSession: { ...a, pausedAt: null, pausedTotalMs: a.pausedTotalMs + (Date.now() - a.pausedAt) },
-          };
+          return { activeSession: { ...a, pausedAt: null, pausedTotalMs: a.pausedTotalMs + (Date.now() - a.pausedAt) } };
         }),
 
       finishSession: () => {
-        const { activeSession, friends } = get();
-        if (!activeSession) return null;
-
-        const seconds =
-          activeSession.mode === 'timer' ? activeSession.plannedSeconds : elapsedSeconds(activeSession);
+        const s = get();
+        const a = s.activeSession;
+        if (!a) return null;
+        const seconds = a.mode === 'timer' ? a.plannedSeconds : Math.min(elapsedSeconds(a), STOPWATCH_LIMIT_MIN * 60);
         const minutes = Math.max(1, Math.round(seconds / 60));
-        const { oranges, xp } = focusReward(minutes, activeSession.hardcore);
+        const { oranges, xp } = focusReward(minutes, a.strict);
 
-        // Maybe a new capybara friend shows up 🎉
-        const friend = Math.random() < FRIEND_DROP_CHANCE ? rollNewFriend(Object.keys(friends)) : null;
+        const guaranteed = s.sessionsSinceFriend + 1 >= FRIEND_PITY;
+        const friend = guaranteed || Math.random() < friendChance(minutes) ? rollNewFriend(Object.keys(s.friends)) : null;
 
-        const session: FocusSession = {
-          id: makeId(),
-          day: todayKey(),
-          intention: activeSession.intention,
+        const before = levelInfo(s.xp).level;
+        const after = levelInfo(s.xp + xp).level;
+        const day = toDayKey(new Date(a.startedAt));
+        const session: FocusSession = { id: makeId(), day, intention: a.intention, minutes, completed: true, strict: a.strict };
+        const reward: SessionReward = {
+          sessionId: session.id,
           minutes,
-          completed: true,
-          hardcore: activeSession.hardcore,
+          oranges,
+          xp,
+          newFriendId: friend?.id ?? null,
+          leveledUpTo: after > before ? after : null,
         };
-        const reward: SessionReward = { sessionId: session.id, minutes, oranges, xp, newFriendId: friend?.id ?? null };
-
-        set((s) => ({
+        set({
           activeSession: null,
           sessions: [...s.sessions, session],
           oranges: s.oranges + oranges,
           xp: s.xp + xp,
           friends: friend ? { ...s.friends, [friend.id]: todayKey() } : s.friends,
+          sessionsSinceFriend: friend ? 0 : s.sessionsSinceFriend + 1,
           lastReward: reward,
-        }));
+        });
         return reward;
       },
 
       giveUpSession: () => {
         const a = get().activeSession;
         if (!a) return;
+        // partial minutes still count in stats, but earn nothing
         const session: FocusSession = {
           id: makeId(),
-          day: todayKey(),
+          day: toDayKey(new Date(a.startedAt)),
           intention: a.intention,
           minutes: Math.floor(elapsedSeconds(a) / 60),
           completed: false,
-          hardcore: a.hardcore,
+          strict: a.strict,
         };
         set((s) => ({ activeSession: null, sessions: [...s.sessions, session] }));
       },
 
-      addSessionNote: (sessionId, note) =>
-        set((s) => ({ sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, note } : x)) })),
+      addSessionNote: (sessionId, note) => set((s) => ({ sessions: s.sessions.map((x) => (x.id === sessionId ? { ...x, note } : x)) })),
 
-      // ───────────── Shop & island ─────────────
+      // ───────────── Island ─────────────
       buyItem: (itemId) => {
         const item = getItem(itemId);
-        const { oranges, xp } = get();
-        if (!item) return { ok: false, reason: 'Item not found' };
-        if (levelInfo(xp).level < item.minLevel) return { ok: false, reason: `Reach level ${item.minLevel} first` };
-        if (oranges < item.price) return { ok: false, reason: `You need ${item.price - oranges} more oranges` };
-
-        set((s) => ({
-          oranges: s.oranges - item.price,
-          inventory: { ...s.inventory, [itemId]: (s.inventory[itemId] ?? 0) + 1 },
-        }));
-        return { ok: true };
+        const s = get();
+        if (!item) return { ok: false, reason: 'Not found' };
+        if (levelInfo(s.xp).level < item.minLevel) return { ok: false, reason: `Unlocks at level ${item.minLevel}` };
+        if (s.oranges < item.price) return { ok: false, reason: `${item.price - s.oranges} more oranges needed` };
+        set({ oranges: s.oranges - item.price, inventory: { ...s.inventory, [itemId]: (s.inventory[itemId] ?? 0) + 1 } });
+        const uid = get().placeItem(itemId);
+        return { ok: true, uid: uid ?? '' };
       },
 
       placeItem: (itemId) => {
-        const owned = get().inventory[itemId] ?? 0;
-        const used = get().placed.filter((p) => p.itemId === itemId).length;
-        if (used >= owned) return;
-        // drop it near the middle with a little random offset so items don't stack perfectly
-        const jitter = () => (Math.random() - 0.5) * 0.12;
-        set((s) => ({
-          placed: [...s.placed, { uid: makeId(), itemId, x: 0.5 + jitter(), y: 0.5 + jitter(), flipped: false }],
-        }));
+        const s = get();
+        const owned = s.inventory[itemId] ?? 0;
+        const used = s.placed.filter((p) => p.itemId === itemId).length;
+        if (used >= owned) return null;
+        const uid = makeId();
+        const jitter = () => (Math.random() - 0.5) * 0.16;
+        set({ placed: [...s.placed, { uid, itemId, x: 0.5 + jitter(), y: 0.7 + jitter() * 0.5, flipped: false }] });
+        return uid;
       },
 
-      moveItem: (uid, x, y) =>
-        set((s) => ({
-          placed: s.placed.map((p) =>
-            p.uid === uid ? { ...p, x: Math.min(0.95, Math.max(0.05, x)), y: Math.min(0.95, Math.max(0.05, y)) } : p,
-          ),
-        })),
-
-      flipItem: (uid) =>
-        set((s) => ({ placed: s.placed.map((p) => (p.uid === uid ? { ...p, flipped: !p.flipped } : p)) })),
-
+      moveItem: (uid, x, y) => set((s) => ({ placed: s.placed.map((p) => (p.uid === uid ? { ...p, x, y } : p)) })),
+      flipItem: (uid) => set((s) => ({ placed: s.placed.map((p) => (p.uid === uid ? { ...p, flipped: !p.flipped } : p)) })),
       storeItem: (uid) => set((s) => ({ placed: s.placed.filter((p) => p.uid !== uid) })),
+
+      // ───────────── Mochi ─────────────
+      petMochi: () => {
+        const today = todayKey();
+        if (get().lastPetDay === today) return false;
+        set((s) => ({ bond: s.bond + 1, lastPetDay: today }));
+        return true;
+      },
+
+      /**
+       * Runs when the app opens / resumes. If yesterday was missed but the streak was alive,
+       * spend a Hot-Spring Day so the streak survives. Earn one back every 7 active days (max 3).
+       */
+      dailyRollover: () => {
+        const s = get();
+        const today = todayKey();
+        if (s.lastRollover === today) return;
+        const yesterday = addDays(today, -1);
+        const focusDays = s.sessions.filter((x) => x.completed).map((x) => x.day);
+        const active = activeDaySet(s.completions, focusDays, s.frozenDays);
+        let { freezes, frozenDays } = s;
+        if (!active.has(yesterday) && active.has(addDays(yesterday, -1)) && freezes > 0) {
+          freezes -= 1;
+          frozenDays = [...frozenDays, yesterday];
+        }
+        // every 7 consecutive active days ending yesterday earns a Hot-Spring Day back
+        let run = 0;
+        let d = yesterday;
+        const withFrozen = new Set([...active, ...frozenDays]);
+        while (withFrozen.has(d) && run < 7) {
+          run++;
+          d = addDays(d, -1);
+        }
+        if (run === 7 && !frozenDays.includes(yesterday)) freezes = Math.min(3, freezes + 1);
+        set({ freezes, frozenDays, lastRollover: today });
+      },
     }),
     {
-      name: 'capy-save-v1', // change this key if the data shape ever changes a lot
+      name: 'capy-save-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
+      version: 2,
+      // Don't save the transient reward screen data forever
+      partialize: (s) => {
+        const { lastReward: _unused, ...rest } = s;
+        return rest as unknown as GameState & GameActions;
+      },
+      migrate: (persisted, version) => {
+        const old = (persisted ?? {}) as Record<string, any>;
+        if (version < 2) {
+          // v1 → v2: keep progress, drop items that no longer exist, rename fields
+          const known = (id: string) => !!getItem(id);
+          return {
+            ...initialState(),
+            hasOnboarded: !!old.hasOnboarded,
+            capyName: old.capyName ?? 'Mochi',
+            oranges: old.oranges ?? 60,
+            xp: old.xp ?? 0,
+            habits: old.habits ?? [],
+            completions: old.completions ?? {},
+            sessions: (old.sessions ?? []).map((x: any) => ({ ...x, strict: !!x.hardcore })),
+            inventory: Object.fromEntries(Object.entries(old.inventory ?? {}).filter(([id]) => known(id))),
+            placed: (old.placed ?? []).filter((p: PlacedItem) => known(p.itemId)),
+            friends: old.friends ?? {},
+          } as GameState;
+        }
+        return old as GameState;
+      },
     },
   ),
 );

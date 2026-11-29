@@ -1,265 +1,180 @@
 /**
- * ISLAND (home) — the island, today's progress and a shortcut into focus.
+ * ISLAND (home) — the living island + one "Today" sheet + one button.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { IslandScene } from '@/components/IslandScene';
+import { HabitRow } from '@/components/HabitRow';
+import { IslandScene, ISLAND_ASPECT, timeOfDay } from '@/components/island/IslandScene';
+import type { Mood } from '@/components/mochi/Mochi';
 import { PushButton } from '@/components/PushButton';
-import { Screen } from '@/components/Screen';
-import { Card, IconBubble, ProgressBar, ProgressRing } from '@/components/ui';
-import { FRIENDS } from '@/data/friends';
-import { dayCount, partOfDay } from '@/lib/dates';
-import { useDayProgress, useLevel, useStreaks } from '@/store/selectors';
+import { SpeechBubble } from '@/components/SpeechBubble';
+import { TopBar } from '@/components/TopBar';
+import { ProgressRing } from '@/components/ui';
+import { daysBetween, todayKey } from '@/lib/dates';
+import { greeting } from '@/lib/mochiLines';
+import { describeRepeat, habitStreak } from '@/lib/progress';
+import { useHabitToggle } from '@/lib/useHabitToggle';
+import { useDayHabits, useStreaks } from '@/store/selectors';
 import { useGameStore } from '@/store/useGameStore';
-import { cardShadow, colors, radius, space } from '@/theme';
-
-/** Capy's mood depends on how much of today is done. */
-function moodFor(done: number, total: number) {
-  if (total === 0) return { line: 'is relaxing in the onsen', word: 'Chill', emoji: '😌' };
-  const ratio = done / total;
-  if (ratio === 0) return { line: 'is waiting for you', word: 'Hopeful', emoji: '🥺' };
-  if (ratio < 0.5) return { line: 'is getting cozy', word: 'Curious', emoji: '🙂' };
-  if (ratio < 1) return { line: 'is feeling peaceful', word: 'Peaceful', emoji: '😊' };
-  return { line: 'is beaming with joy', word: 'Delighted', emoji: '🥰' };
-}
-
-const SKY_LINE = {
-  morning: 'Calm morning tide • warm breeze',
-  afternoon: 'Sunny afternoon • gentle waves',
-  night: 'Starry night • lanterns glowing',
-};
+import { colors, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function IslandHome() {
+  const { width: screenW } = useWindowDimensions();
+  const width = Math.min(screenW, 520);
+  const insets = useSafeAreaInsets();
+
   const capyName = useGameStore((s) => s.capyName);
   const placed = useGameStore((s) => s.placed);
-  const friendCount = useGameStore((s) => Object.keys(s.friends).length);
-  const level = useLevel();
+  const friends = useGameStore((s) => s.friends);
+  const completions = useGameStore((s) => s.completions);
+  const skips = useGameStore((s) => s.skips);
+  const hasHabits = useGameStore((s) => s.habits.length > 0);
+  const petMochi = useGameStore((s) => s.petMochi);
+  const today = useDayHabits();
   const streaks = useStreaks();
-  const today = useDayProgress();
-  const mood = moodFor(today.doneCount, today.total);
-  const nextUp = today.due.filter((h) => !today.doneIds.includes(h.id)).slice(0, 2);
+  const toggle = useHabitToggle();
+  const time = timeOfDay();
 
-  return (
-    <Screen>
-      {/* ── Teal lagoon panel with the island ── */}
-      <View style={styles.lagoon}>
-        <View style={styles.hud}>
-          <View style={styles.hudPill}>
-            <View style={styles.levelBadge}>
-              <AppText variant="labelSm" color={colors.white}>
-                Lv.{level.level}
-              </AppText>
-            </View>
-            <View style={{ width: 64, gap: 3 }}>
-              <AppText variant="labelSm">
-                {level.xpIntoLevel}/{level.xpForNext} ⭐
-              </AppText>
-              <ProgressBar value={level.progress} color={colors.tealDark} height={6} />
-            </View>
-          </View>
-          <View style={styles.hudPill}>
-            <AppText style={{ fontSize: 16 }}>🔥</AppText>
-            <AppText variant="labelMd">{dayCount(streaks.current)}</AppText>
-          </View>
-          <Pressable style={styles.hudPill} onPress={() => router.push('/friends')}>
-            <AppText style={{ fontSize: 16 }}>🦫</AppText>
-            <AppText variant="labelMd">
-              {friendCount}/{FRIENDS.length}
-            </AppText>
-          </Pressable>
-        </View>
+  const friendIds = useMemo(() => Object.keys(friends), [friends]);
+  const allDone = today.total > 0 && today.doneCount === today.total;
+  const mood: Mood = time === 'night' ? (allDone ? 'asleep' : 'sleepy') : allDone ? 'cozy' : 'neutral';
 
-        <View style={styles.weather}>
-          <MaterialCommunityIcons name="weather-windy" size={14} color={colors.tealDark} />
-          <AppText variant="labelSm" color={colors.text}>
-            {SKY_LINE[partOfDay()]}
-          </AppText>
-        </View>
+  // Up to 3 habits: unfinished first
+  const shown = useMemo(() => {
+    const visible = today.open.filter((h) => !today.skipIds.includes(h.id));
+    return [...visible].sort((a, b) => Number(today.doneIds.includes(a.id)) - Number(today.doneIds.includes(b.id))).slice(0, 3);
+  }, [today]);
 
-        <View style={styles.islandWrap}>
-          <IslandScene placed={placed}>
-            <MoodBubble text={`${mood.emoji} ${capyName} ${mood.line}`} />
-          </IslandScene>
-        </View>
-
-        {/* Today's rituals card */}
-        <Card style={styles.ritualCard}>
-          <View style={styles.rowBetween}>
-            <AppText variant="labelSm" color={colors.brownDark}>
-              DAILY SANCTUARY
-            </AppText>
-            <AppText variant="labelSm" color={colors.textMuted}>
-              {today.doneCount === today.total && today.total > 0 ? 'All done! 🎉' : 'Leveling up'}
-            </AppText>
-          </View>
-          <Pressable style={styles.ritualRow} onPress={() => router.navigate('/habits')}>
-            <ProgressRing value={today.total ? today.doneCount / today.total : 0} size={52} stroke={5}>
-              <AppText variant="labelLg">
-                {today.doneCount}/{today.total}
-              </AppText>
-            </ProgressRing>
-            <View style={{ flex: 1 }}>
-              <AppText variant="headlineSm">Today's Rituals</AppText>
-              <AppText variant="bodySm" color={colors.textMuted} numberOfLines={1}>
-                {nextUp.length ? nextUp.map((h) => h.name).join(' • ') : 'Nothing left — time to soak 🛁'}
-              </AppText>
-            </View>
-          </Pressable>
-          <PushButton
-            label="Soak & Focus"
-            icon="timer-outline"
-            height={50}
-            onPress={() => router.navigate('/focus')}
-            trailing={
-              <View style={styles.xpBadge}>
-                <AppText variant="labelSm" color={colors.white}>
-                  +50 XP
-                </AppText>
-              </View>
-            }
-          />
-        </Card>
-
-        <Pressable style={styles.decor} onPress={() => router.push('/edit-island')}>
-          <MaterialCommunityIcons name="palette-outline" size={24} color={colors.white} />
-          <AppText variant="labelSm" color={colors.white}>
-            DECOR
-          </AppText>
-        </Pressable>
-      </View>
-
-      {/* ── Bottom stat cards ── */}
-      <View style={styles.statsRow}>
-        <Pressable style={{ flex: 1 }} onPress={() => router.push('/friends')}>
-          <Card style={styles.statCard}>
-            <IconBubble icon="paw" bg={colors.creamMid} size={40} />
-            <View>
-              <AppText variant="labelSm" color={colors.textMuted}>
-                CAPY FRIENDS
-              </AppText>
-              <AppText variant="headlineSm">
-                {friendCount} / {FRIENDS.length}
-              </AppText>
-            </View>
-          </Card>
-        </Pressable>
-        <Card style={[styles.statCard, { flex: 1 }]}>
-          <IconBubble emoji={mood.emoji} bg={colors.creamMid} size={40} />
-          <View>
-            <AppText variant="labelSm" color={colors.textMuted}>
-              {capyName.toUpperCase()} MOOD
-            </AppText>
-            <AppText variant="headlineSm">{mood.word}</AppText>
-          </View>
-        </Card>
-      </View>
-    </Screen>
+  // Mochi says one line when you arrive, then it fades away
+  const [line, setLine] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      const s = useGameStore.getState();
+      const lastDays = [...Object.keys(s.completions).filter((d) => s.completions[d].length), ...s.sessions.map((x) => x.day)].sort();
+      const last = lastDays[lastDays.length - 1];
+      setLine(
+        greeting({
+          name: s.capyName,
+          time: timeOfDay(),
+          open: today.total - today.doneCount,
+          total: today.total,
+          streak: streaks.current,
+          daysAway: last ? daysBetween(last, todayKey()) : 0,
+          hasHabits: s.habits.length > 0,
+        }),
+      );
+      const t = setTimeout(() => setLine(null), 5000);
+      return () => clearTimeout(t);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
   );
-}
 
-/** Speech bubble over the hot spring that gently floats. */
-function MoodBubble({ text }: { text: string }) {
-  const float = useSharedValue(0);
-  useEffect(() => {
-    float.value = withRepeat(
-      withSequence(
-        withTiming(-4, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
-      ),
-      -1,
-    );
-  }, [float]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
+  const islandH = width / ISLAND_ASPECT;
 
   return (
-    <Animated.View style={[styles.bubble, style]} pointerEvents="none">
-      <AppText variant="labelMd" numberOfLines={1}>
-        {text} ✨
-      </AppText>
-    </Animated.View>
+    <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+      <View style={{ width, height: islandH }}>
+        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} onMochiPet={petMochi}>
+          {line && <SpeechBubble text={line} left={width * 0.66} top={islandH * 0.27} maxWidth={width * 0.32} />}
+        </IslandScene>
+        <View style={[styles.topBar, { top: insets.top }]}>
+          <TopBar light />
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/decorate')} style={styles.decorate}>
+          <MaterialCommunityIcons name="brush-variant" size={18} color={colors.text} />
+          <AppText variant="label">Decorate</AppText>
+        </Pressable>
+      </View>
+
+      {/* Today sheet */}
+      <View style={[styles.sheet, { width }]}>
+        <View style={styles.sheetHeader}>
+          <AppText variant="title">Today</AppText>
+          {today.total > 0 && (
+            <View style={styles.progress}>
+              <ProgressRing value={today.progress} size={26} stroke={4} color={colors.green} />
+              <AppText variant="label" color={colors.textMuted}>
+                {today.doneCount} of {today.total}
+              </AppText>
+            </View>
+          )}
+        </View>
+
+        {!hasHabits ? (
+          <Pressable style={styles.empty} onPress={() => router.push('/habit-editor')}>
+            <MaterialCommunityIcons name="sprout" size={28} color={colors.green} />
+            <AppText variant="bodySm" color={colors.textMuted} center>
+              Nothing growing yet. Tap to plant your first habit.
+            </AppText>
+          </Pressable>
+        ) : allDone ? (
+          <View style={styles.empty}>
+            <AppText style={{ fontSize: 28, lineHeight: 34 }}>♨️</AppText>
+            <AppText variant="bodySm" color={colors.textMuted} center>
+              All done. {capyName} is soaking happily. Rest is part of it too.
+            </AppText>
+          </View>
+        ) : (
+          <View>
+            {shown.map((h, i) => {
+              const st = habitStreak(h, completions, skips);
+              return (
+                <HabitRow
+                  key={h.id}
+                  habit={h}
+                  done={today.doneIds.includes(h.id)}
+                  meta={`${describeRepeat(h)}${st.count > 1 ? ` · 🔥 ${st.count}${st.unit === 'week' ? 'w' : ''}` : ''}`}
+                  onToggle={toggle}
+                  last={i === shown.length - 1}
+                />
+              );
+            })}
+            {today.open.length > 3 && (
+              <Pressable onPress={() => router.navigate('/habits')} style={styles.seeAll} accessibilityRole="link">
+                <AppText variant="label" color={colors.orangeText}>
+                  See all {today.open.length} habits
+                </AppText>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        <PushButton label="Start focus" icon="timer-outline" onPress={() => router.navigate('/focus')} style={{ marginTop: space.lg }} />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  lagoon: {
-    marginTop: space.sm,
-    backgroundColor: '#7FD3CF',
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    paddingBottom: space.md,
-  },
-  hud: { flexDirection: 'row', gap: 8, padding: 12, paddingBottom: 6, zIndex: 2 },
-  hudPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,251,243,0.92)',
-    borderRadius: radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  levelBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.brownDark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  weather: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    marginLeft: 12,
-    backgroundColor: 'rgba(255,251,243,0.85)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    zIndex: 2,
-  },
-  islandWrap: { marginTop: -60, marginBottom: -70 },
-  bubble: {
+  root: { flex: 1, backgroundColor: colors.background },
+  topBar: { position: 'absolute', left: space.margin, right: space.margin },
+  decorate: {
     position: 'absolute',
-    top: '44%',
-    alignSelf: 'center',
-    backgroundColor: colors.cream,
+    right: space.margin,
+    bottom: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 40,
     paddingHorizontal: 14,
-    paddingVertical: 8,
     borderRadius: radius.full,
-    maxWidth: '86%',
-    ...cardShadow,
+    backgroundColor: 'rgba(255,251,243,0.92)',
   },
-  ritualCard: { marginHorizontal: 12, gap: 12, padding: 16 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
-  ritualRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  xpBadge: { backgroundColor: 'rgba(255,255,255,0.28)', borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 2 },
-  decor: {
-    position: 'absolute',
-    right: 14,
-    top: 64,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.brownDark,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.brownDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...cardShadow,
+  sheet: {
+    marginTop: -24,
+    backgroundColor: colors.background,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: space.margin,
+    paddingTop: space.lg,
   },
-  statsRow: { flexDirection: 'row', gap: 12, marginTop: space.md },
-  statCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  empty: { alignItems: 'center', gap: 6, paddingVertical: space.xl, paddingHorizontal: space.lg },
+  seeAll: { paddingVertical: 12, alignItems: 'center' },
 });

@@ -1,218 +1,210 @@
 /**
- * HABITS — today's rituals grouped by time of day. Tap a past day in the week strip
- * to fix check-ins you forgot (something the Monke app can't do 😉).
+ * HABITS — today's list grouped by time of day. Browse earlier weeks; fix check-ins up to 2 days back.
+ * Long-press a habit for Edit / Skip / Delete.
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ActionSheet } from '@/components/ActionSheet';
 import { AppText } from '@/components/AppText';
-import { ConfirmSheet } from '@/components/ConfirmSheet';
-import { HabitCard } from '@/components/HabitCard';
+import { HabitRow } from '@/components/HabitRow';
 import { PushButton } from '@/components/PushButton';
-import { Screen } from '@/components/Screen';
 import { showToast } from '@/components/Toast';
-import { Card, IconBubble, Pill, ProgressBar } from '@/components/ui';
+import { TopBar } from '@/components/TopBar';
+import { IconButton, ProgressRing } from '@/components/ui';
 import { TIME_OF_DAY_SECTIONS } from '@/data/habitPresets';
-import { dayCount, fromDayKey, formatLongDate, todayKey, weekOf, WEEKDAY_LETTERS, type DayKey } from '@/lib/dates';
-import { describeRepeat, habitStreak, isHabitDue } from '@/lib/progress';
-import { useDayProgress, useLevel, useStreaks } from '@/store/selectors';
+import { addDays, formatLongDate, fromDayKey, todayKey, weekOf, WEEKDAY_LETTERS, type DayKey } from '@/lib/dates';
+import { BACKFILL_DAYS, describeRepeat, habitStreak, isHabitOpen, weeklyCount } from '@/lib/progress';
+import { useHabitToggle } from '@/lib/useHabitToggle';
+import { useDayHabits } from '@/store/selectors';
 import type { Habit } from '@/store/types';
 import { useGameStore } from '@/store/useGameStore';
-import { cardShadow, colors, radius, space } from '@/theme';
-
-const WHISPERS = [
-  'Little drops fill the yuzu onsen. Be gentle with your pace today.',
-  'Slow is still forward. Capy believes in you.',
-  'One small ritual is better than a perfect plan.',
-  'Rest is part of the routine, too.',
-];
+import { colors, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function HabitsScreen() {
+  const insets = useSafeAreaInsets();
   const today = todayKey();
-  const [selectedDay, setSelectedDay] = useState<DayKey>(today);
-  const [toDelete, setToDelete] = useState<Habit | null>(null);
+  const [day, setDay] = useState<DayKey>(today);
+  const [weekAnchor, setWeekAnchor] = useState<DayKey>(today);
+  const [menuFor, setMenuFor] = useState<Habit | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Habit | null>(null);
 
-  const completions = useGameStore((s) => s.completions);
   const habits = useGameStore((s) => s.habits);
-  const capyName = useGameStore((s) => s.capyName);
-  const toggleHabit = useGameStore((s) => s.toggleHabit);
-  const deleteHabit = useGameStore((s) => s.deleteHabit);
-  const level = useLevel();
-  const streaks = useStreaks();
-  const progress = useDayProgress(selectedDay);
+  const completions = useGameStore((s) => s.completions);
+  const skips = useGameStore((s) => s.skips);
+  const { toggleSkip, deleteHabit } = useGameStore.getState();
+  const dayHabits = useDayHabits(day);
+  const toggle = useHabitToggle(day);
 
-  const isToday = selectedDay === today;
-  const week = weekOf(today);
-  const whisper = WHISPERS[fromDayKey(selectedDay).getDate() % WHISPERS.length];
+  const week = weekOf(weekAnchor);
+  const isToday = day === today;
+  const editableDay = day >= addDays(today, -BACKFILL_DAYS);
 
-  // useCallback keeps the function identity stable so memo'd HabitCards don't re-render
-  const onToggle = useCallback(
-    (habitId: string) => {
-      const nowDone = toggleHabit(habitId, selectedDay);
-      if (nowDone) showToast(`+10 🍊  ${capyName} is proud!`);
-    },
-    [toggleHabit, selectedDay, capyName],
+  // progress ring for each day of the visible week
+  const weekProgress = useMemo(
+    () =>
+      week.map((d) => {
+        const open = habits.filter((h) => isHabitOpen(h, d, completions) && !skips[d]?.includes(h.id));
+        const done = open.filter((h) => completions[d]?.includes(h.id)).length;
+        return open.length ? done / open.length : 0;
+      }),
+    [week, habits, completions, skips],
   );
 
-  const streakById = useMemo(
-    () => Object.fromEntries(habits.map((h) => [h.id, habitStreak(h, completions)])),
-    [habits, completions],
-  );
+  const metaFor = (h: Habit) => {
+    if (h.repeat.type === 'perWeek') return `${weeklyCount(h, day, completions)}/${h.repeat.timesPerWeek} this week`;
+    const st = habitStreak(h, completions, skips);
+    return `${describeRepeat(h)}${st.count > 1 ? ` · 🔥 ${st.count}` : ''}`;
+  };
 
   return (
-    <Screen>
-      {/* level / streak / xp strip */}
-      <View style={styles.topStrip}>
-        <Pill label={`Lv.${level.level} Capy Meadow`} bg={colors.creamMid} style={styles.stripPill} />
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          <Pill label={`🔥 ${dayCount(streaks.current)}`} bg={colors.creamMid} style={styles.stripPill} />
-          <Pill label={`✨ ${level.xpIntoLevel} XP`} bg={colors.creamMid} style={styles.stripPill} />
-        </View>
-      </View>
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: TAB_BAR_SPACE + insets.bottom, paddingHorizontal: space.margin }} showsVerticalScrollIndicator={false}>
+        <TopBar title="Habits" />
 
-      {/* title + progress */}
-      <View style={styles.titleRow}>
-        <View>
-          <AppText variant="labelMd" color={colors.brownDark}>
-            RITUALS & RHYTHM
-          </AppText>
-          <AppText variant="displayLg">{isToday ? 'Today' : 'Catch up'}</AppText>
+        {/* week strip */}
+        <View style={styles.weekRow}>
+          <IconButton icon="chevron-left" label="Previous week" size={32} bg="transparent" onPress={() => setWeekAnchor(addDays(weekAnchor, -7))} />
+          {week.map((d, i) => {
+            const selected = d === day;
+            const future = d > today;
+            return (
+              <Pressable
+                key={d}
+                disabled={future}
+                onPress={() => setDay(d)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={formatLongDate(d)}
+                style={[styles.day, selected && styles.daySelected]}
+              >
+                <AppText variant="caption" color={selected ? colors.text : colors.textSoft}>
+                  {WEEKDAY_LETTERS[i]}
+                </AppText>
+                <ProgressRing value={future ? 0 : weekProgress[i]} size={30} stroke={3.5} color={colors.green}>
+                  <AppText variant="caption" color={future ? colors.border : colors.text}>
+                    {fromDayKey(d).getDate()}
+                  </AppText>
+                </ProgressRing>
+              </Pressable>
+            );
+          })}
+          <IconButton
+            icon="chevron-right"
+            label="Next week"
+            size={32}
+            bg="transparent"
+            color={weekOf(weekAnchor)[6] >= today ? colors.border : colors.text}
+            onPress={() => weekOf(weekAnchor)[6] < today && setWeekAnchor(addDays(weekAnchor, 7))}
+          />
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <AppText variant="labelMd">{formatLongDate(selectedDay)}</AppText>
-          <AppText variant="headlineSm" color={colors.orangeDark}>
-            {progress.doneCount} of {progress.total} Done
-          </AppText>
-        </View>
-      </View>
-      <ProgressBar value={progress.total ? progress.doneCount / progress.total : 0} color={colors.tealDark} />
 
-      {/* week strip */}
-      <Card style={styles.week}>
-        {week.map((day, i) => {
-          const selected = day === selectedDay;
-          const future = day > today;
-          const dueIds = habits.filter((h) => isHabitDue(h, day, completions)).map((h) => h.id);
-          const allDone = dueIds.length > 0 && dueIds.every((id) => completions[day]?.includes(id));
-          return (
-            <Pressable
-              key={day}
-              disabled={future}
-              onPress={() => setSelectedDay(day)}
-              style={[styles.dayCell, selected && styles.dayCellSelected]}
-            >
-              <AppText variant="labelSm" color={selected ? colors.white : colors.textMuted}>
-                {WEEKDAY_LETTERS[i]}
+        <View style={styles.dayHeader}>
+          <View>
+            <AppText variant="headline">{isToday ? 'Today' : formatLongDate(day)}</AppText>
+            {!isToday && (
+              <AppText variant="caption" color={colors.textSoft}>
+                {editableDay ? 'You can still fix this day' : 'Read only — fixes allowed up to 2 days back'}
               </AppText>
-              <AppText variant="headlineSm" color={selected ? colors.white : future ? colors.border : colors.text}>
-                {fromDayKey(day).getDate()}
-              </AppText>
-              {allDone ? (
-                <MaterialCommunityIcons name="check-circle" size={14} color={selected ? colors.white : colors.tealDark} />
-              ) : (
-                <View style={[styles.dayDot, { backgroundColor: selected ? colors.white : colors.sandDeep }]} />
-              )}
-            </Pressable>
-          );
-        })}
-      </Card>
-
-      {/* sections */}
-      {TIME_OF_DAY_SECTIONS.map((section) => {
-        const list = progress.due.filter((h) => h.timeOfDay === section.key);
-        if (list.length === 0) return null;
-        const doneHere = list.filter((h) => progress.doneIds.includes(h.id)).length;
-        return (
-          <View key={section.key}>
-            <View style={styles.sectionHeader}>
-              <AppText variant="headlineMd">
-                {section.icon} {section.title}
-              </AppText>
-              <Pill label={`${doneHere} / ${list.length} Done`} bg={colors.creamMid} />
-            </View>
-            {list.map((habit) => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                done={progress.doneIds.includes(habit.id)}
-                repeatLabel={describeRepeat(habit)}
-                streak={streakById[habit.id] ?? 0}
-                onToggle={onToggle}
-                onLongPress={setToDelete}
-              />
-            ))}
+            )}
           </View>
-        );
-      })}
-
-      {progress.total === 0 && (
-        <Card style={{ alignItems: 'center', marginTop: space.lg, gap: 6 }}>
-          <AppText style={{ fontSize: 40, lineHeight: 50 }}>🌱</AppText>
-          <AppText variant="headlineSm">No rituals for this day</AppText>
-          <AppText variant="bodyMd" color={colors.textMuted} center>
-            Plant your first habit and {capyName} will cheer you on.
-          </AppText>
-        </Card>
-      )}
-
-      {/* whisper */}
-      <View style={styles.whisper}>
-        <IconBubble emoji="🛁" bg={colors.white} size={48} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="labelLg" color={colors.brownDark}>
-            {capyName}'s Whisper
-          </AppText>
-          <AppText variant="bodySm" color={colors.textMuted} style={{ fontStyle: 'italic' }}>
-            "{whisper}"
-          </AppText>
+          <IconButton icon="plus" label="Add habit" bg={colors.orange} color={colors.white} onPress={() => router.push('/habit-editor')} />
         </View>
-      </View>
 
-      <AppText variant="bodySm" color={colors.textSoft} center style={{ marginTop: space.md }}>
-        Tip: long-press a habit to delete it
-      </AppText>
+        {habits.length === 0 ? (
+          <View style={styles.empty}>
+            <MaterialCommunityIcons name="sprout" size={36} color={colors.green} />
+            <AppText variant="headline">Plant your first habit</AppText>
+            <AppText variant="bodySm" color={colors.textMuted} center>
+              Small and kind beats big and scary. Two minutes counts.
+            </AppText>
+            <PushButton label="Add a habit" icon="plus" onPress={() => router.push('/habit-editor')} style={{ marginTop: space.md, alignSelf: 'stretch' }} />
+          </View>
+        ) : dayHabits.open.length === 0 ? (
+          <AppText variant="bodySm" color={colors.textMuted} center style={{ marginTop: space.xl }}>
+            Nothing scheduled for this day.
+          </AppText>
+        ) : (
+          TIME_OF_DAY_SECTIONS.map((section) => {
+            const list = dayHabits.open.filter((h) => h.timeOfDay === section.key);
+            if (!list.length) return null;
+            return (
+              <View key={section.key} style={{ marginTop: space.lg }}>
+                <AppText variant="label" color={colors.textMuted} style={{ marginBottom: 4 }}>
+                  {section.title}
+                </AppText>
+                <View style={styles.group}>
+                  {list.map((h, i) => (
+                    <HabitRow
+                      key={h.id}
+                      habit={h}
+                      done={dayHabits.doneIds.includes(h.id)}
+                      skipped={dayHabits.skipIds.includes(h.id)}
+                      meta={metaFor(h)}
+                      onToggle={toggle}
+                      onLongPress={setMenuFor}
+                      last={i === list.length - 1}
+                    />
+                  ))}
+                </View>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
 
-      <View style={styles.newButton}>
-        <PushButton label="New Habit" icon="plus" height={50} onPress={() => router.push('/add-habit')} />
-      </View>
-
-      <ConfirmSheet
-        visible={!!toDelete}
-        title={`Delete "${toDelete?.name}"?`}
-        message="Its check-ins will be removed too. This can't be undone."
-        confirmLabel="Delete habit"
-        cancelLabel="Keep it"
-        tone="danger"
-        onCancel={() => setToDelete(null)}
-        onConfirm={() => {
-          if (toDelete) deleteHabit(toDelete.id);
-          setToDelete(null);
-          showToast('Habit removed');
-        }}
+      <ActionSheet
+        visible={!!menuFor}
+        title={menuFor?.name ?? ''}
+        onClose={() => setMenuFor(null)}
+        actions={
+          menuFor
+            ? [
+                { label: 'Edit habit', icon: 'pencil-outline', onPress: () => router.push({ pathname: '/habit-editor', params: { id: menuFor.id } }) },
+                {
+                  label: skips[day]?.includes(menuFor.id) ? 'Undo skip' : 'Skip this day (keeps your streak)',
+                  icon: 'debug-step-over',
+                  onPress: () => {
+                    toggleSkip(menuFor.id, day);
+                    showToast('Okay. Rest is part of it too.');
+                  },
+                },
+                { label: 'Delete habit', icon: 'trash-can-outline', tone: 'danger', onPress: () => setConfirmDelete(menuFor) },
+              ]
+            : []
+        }
       />
-    </Screen>
+      <ActionSheet
+        visible={!!confirmDelete}
+        title={`Delete "${confirmDelete?.name}"?`}
+        message="Its history goes too. This can't be undone."
+        onClose={() => setConfirmDelete(null)}
+        actions={[
+          {
+            label: 'Delete',
+            icon: 'trash-can-outline',
+            tone: 'danger',
+            onPress: () => {
+              if (confirmDelete) deleteHabit(confirmDelete.id);
+              showToast('Habit deleted');
+            },
+          },
+          { label: 'Keep it', icon: 'close', onPress: () => {} },
+        ]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topStrip: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  stripPill: { paddingHorizontal: 10, paddingVertical: 6 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: space.lg, marginBottom: space.sm },
-  week: { flexDirection: 'row', justifyContent: 'space-between', padding: 8, marginTop: space.md },
-  dayCell: { alignItems: 'center', gap: 2, paddingVertical: 8, width: 42, borderRadius: radius.md },
-  dayCellSelected: { backgroundColor: colors.orange, borderBottomWidth: 3, borderBottomColor: colors.orangeDark },
-  dayDot: { width: 5, height: 5, borderRadius: 3, marginVertical: 4.5 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.lg, marginBottom: space.sm },
-  whisper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.creamMid,
-    borderRadius: radius.lg,
-    padding: 14,
-    marginTop: space.lg,
-  },
-  newButton: { alignSelf: 'flex-end', width: 180, marginTop: space.lg, ...cardShadow },
+  root: { flex: 1, backgroundColor: colors.background },
+  weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
+  day: { alignItems: 'center', gap: 4, paddingVertical: 6, width: 40, borderRadius: radius.sm },
+  daySelected: { backgroundColor: colors.creamMid },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg },
+  group: { backgroundColor: colors.cream, borderRadius: radius.lg, paddingHorizontal: space.lg },
+  empty: { alignItems: 'center', gap: 6, marginTop: space.xxl, paddingHorizontal: space.lg },
 });

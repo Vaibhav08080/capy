@@ -13,7 +13,7 @@ export type Habit = {
   id: string;
   name: string;
   emoji: string;
-  tint: string; // background colour of the icon bubble
+  tint: string;
   repeat: HabitRepeat;
   timeOfDay: TimeOfDay;
   createdOn: DayKey;
@@ -23,43 +23,50 @@ export type Habit = {
 
 export type FocusMode = 'timer' | 'stopwatch';
 
-/** A focus session that is currently running (or paused). Stored so it survives app restarts. */
+/** The running (or paused) session. Saved, so it survives the app closing. */
 export type ActiveSession = {
   intention: string;
   mode: FocusMode;
   plannedSeconds: number; // 0 for stopwatch
-  hardcore: boolean;
-  startedAt: number; // ms timestamp
-  pausedAt: number | null; // ms timestamp while paused
-  pausedTotalMs: number; // all time spent paused so far
+  strict: boolean; // leaving the app for >10s ends the session
+  startedAt: number;
+  pausedAt: number | null;
+  pausedTotalMs: number;
 };
 
 export type FocusSession = {
   id: string;
-  day: DayKey;
+  day: DayKey; // the day it STARTED
   intention: string;
   minutes: number;
-  completed: boolean; // false = given up
-  hardcore: boolean;
+  completed: boolean;
+  strict: boolean;
   note?: string;
 };
 
-/** What the reward screen shows after a session. */
 export type SessionReward = {
   sessionId: string;
   minutes: number;
   oranges: number;
   xp: number;
   newFriendId: string | null;
+  leveledUpTo: number | null;
 };
 
 // ───────────────────────── Island ─────────────────────────
 
-/** One decoration placed on the island. x/y are 0..1 relative to the island image. */
 export type PlacedItem = {
   uid: string;
   itemId: string;
-  x: number;
+  x: number; // 0..1 of the island frame
   y: number;
   flipped: boolean;
+};
+
+/** Result of checking a habit — the UI uses it to animate oranges / celebrate. */
+export type ToggleResult = {
+  done: boolean;
+  oranges: number; // gained (+) or taken back (-)
+  allDoneBonus: boolean;
+  leveledUpTo: number | null;
 };

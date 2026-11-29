@@ -1,51 +1,38 @@
 /**
- * Colour palette — taken straight from the Stitch DESIGN.md.
- *
- * Rule of thumb:
- *  - brown   → structure, primary actions
- *  - orange  → currency, streaks, celebration
- *  - teal    → focus / water / calm
- *  - green   → completed habits, XP
+ * Palette (60 / 30 / 10):
+ *   60% cream + sand   → backgrounds
+ *   30% wood + teal    → structure, focus
+ *   10% orange         → ONLY rewards and the main button
+ * Missed things are grey, never red.
  */
 export const colors = {
-  // Backgrounds
   background: '#FFF8F1',
   sand: '#F5E6C8',
-  sandDeep: '#EAD7B5', // progress-bar tracks
-  cream: '#FFFBF3', // card surface
+  sandDeep: '#EAD7B5',
+  cream: '#FFFBF3',
   creamLow: '#FFF2DB',
   creamMid: '#FCECCE',
   white: '#FFFFFF',
 
-  // Text
-  text: '#3B2F2A', // "Espresso Bean" — replaces black everywhere
-  textMuted: '#51443C',
-  textSoft: '#83746B',
-  border: '#D5C3B8',
+  text: '#3B2F2A',
+  textMuted: '#6B5A4F',
+  textSoft: '#94857A',
+  border: '#E6D6C3',
 
-  // Brand
   brown: '#A47551',
   brownDark: '#7C5331',
   brownDeep: '#5E3D22',
-  orange: '#FF9F43',
-  orangeDark: '#D67C27', // 3D bottom lip under orange buttons
-  orangeSoft: '#FFDCC2',
+
+  orange: '#EB8A2F', // main button + rewards
+  orangeLip: '#C46A16',
+  orangeSoft: '#FFE3C7',
+  orangeText: '#B85C12', // orange text that passes contrast on cream
+
   teal: '#5CC8C2',
-  tealDark: '#006763',
-  tealSoft: '#D9F4F2',
-  green: '#7BC47F',
-  greenDark: '#4E9A53',
-  greenSoft: '#E3F4E3',
-
-  // Feedback
-  danger: '#BA1A1A',
-  dangerSoft: '#FFDAD6',
-
-  // Rarity colours (friends collection)
-  common: '#9A8F86',
-  rare: '#4A90D9',
-  epic: '#9B6BD6',
-  legendary: '#E8A317',
+  tealDark: '#0F7F79',
+  tealSoft: '#DDF4F2',
+  green: '#6BBF73',
+  greenSoft: '#E4F4E5',
 } as const;
 
 export type ColorName = keyof typeof colors;
