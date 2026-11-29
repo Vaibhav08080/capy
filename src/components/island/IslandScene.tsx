@@ -95,6 +95,11 @@ type Props = {
   /** Tapping things on the island (off in Decorate, where you drag). */
   interactive?: boolean;
   onMochiPet?: () => void;
+  /** Days you showed up: Mochi scratches a tally line for each on the wooden post. */
+  tally?: number;
+  /** Mailbox: shown once mail exists; flag up when something is unread. */
+  mailbox?: 'none' | 'empty' | 'unread';
+  onMailbox?: () => void;
   onLayout?: (e: LayoutChangeEvent) => void;
   children?: ReactNode;
 };
@@ -110,6 +115,9 @@ export const IslandScene = memo(function IslandScene({
   hideItems = false,
   interactive = true,
   onMochiPet,
+  tally = 0,
+  mailbox = 'none',
+  onMailbox,
   onLayout,
   children,
 }: Props) {
@@ -159,6 +167,11 @@ export const IslandScene = memo(function IslandScene({
           <Palm left={sx(80, s) * k} top={sy(130, s) * k} size={92 * k * s} delay={0} interactive={interactive} />
           <Palm left={sx(271, s) * k} top={sy(130, s) * k} size={78 * k * s} delay={900} flipped interactive={interactive} />
         </>
+      )}
+
+      {stage >= 2 && tally > 0 && <TallyPost left={sx(104, s) * k} top={sy(150, s) * k} k={k} count={tally} />}
+      {mailbox !== 'none' && (
+        <Mailbox left={(stage >= 3 ? 296 : sx(262, s)) * k} top={(stage >= 3 ? 246 : sy(262, s)) * k} k={k} unread={mailbox === 'unread'} onPress={interactive ? onMailbox : undefined} />
       )}
 
       {behind.map((p) => (
@@ -519,6 +532,74 @@ function Fog() {
     </Animated.View>
   );
 }
+
+/** A little wooden post where Mochi scratches a line for every day you show up (groups of 5). */
+const TallyPost = memo(function TallyPost({ left, top, k, count }: { left: number; top: number; k: number; count: number }) {
+  const shown = Math.min(count, 20);
+  const w = 30 * k;
+  const h = 40 * k;
+  const marks: ReactNode[] = [];
+  for (let i = 0; i < shown; i++) {
+    const group = Math.floor(i / 5);
+    const inGroup = i % 5;
+    const gx = 5 + (group % 2) * 11;
+    const gy = 6 + Math.floor(group / 2) * 13;
+    marks.push(
+      inGroup < 4 ? (
+        <Path key={i} d={`M${gx + inGroup * 2.2} ${gy} L${gx + inGroup * 2.2} ${gy + 9}`} stroke="#5E3D22" strokeWidth={1.2} strokeLinecap="round" />
+      ) : (
+        <Path key={i} d={`M${gx - 1} ${gy + 7} L${gx + 8} ${gy + 2}`} stroke="#5E3D22" strokeWidth={1.2} strokeLinecap="round" />
+      ),
+    );
+  }
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: left - w / 2, top: top - h, width: w, height: h }}>
+      <Svg width={w} height={h} viewBox="0 0 30 40">
+        <Rect x={13} y={30} width={4} height={10} fill="#A87346" stroke="#5E3D22" strokeWidth={1.2} />
+        <Rect x={1} y={1} width={28} height={31} rx={3} fill="#E3B57E" stroke="#5E3D22" strokeWidth={1.6} />
+        {marks}
+        {count > 20 && <Circle cx={25} cy={28} r={1.6} fill="#5E3D22" />}
+      </Svg>
+    </View>
+  );
+});
+
+/** The mailbox. Its little red flag is up when a postcard is waiting. */
+const Mailbox = memo(function Mailbox({ left, top, k, unread, onPress }: { left: number; top: number; k: number; unread: boolean; onPress?: () => void }) {
+  const wave = useLoop(1400);
+  const [w, wiggle] = useWiggle();
+  const flagStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${unread ? (wave.value - 0.5) * 10 : 0}deg` }] }));
+  const boxStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${w.value}deg` }] }));
+  const size = 34 * k;
+  return (
+    <Animated.View style={[{ position: 'absolute', left: left - size / 2, top: top - size, width: size, height: size, transformOrigin: 'bottom' }, boxStyle]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={unread ? 'Mailbox: a postcard is waiting' : 'Mailbox'}
+        disabled={!onPress}
+        onPress={() => {
+          feedback.tap();
+          playSound('plok');
+          wiggle(1);
+          onPress?.();
+        }}
+        hitSlop={8}
+      >
+        <Svg width={size} height={size} viewBox="0 0 34 34">
+          <Rect x={15} y={18} width={4} height={16} fill="#A87346" stroke="#5E3D22" strokeWidth={1.4} />
+          <Path d="M5 20 L5 12 C5 6 11 4 15 4 L25 4 C29 4 31 8 31 12 L31 20 Z" fill="#8EC9F0" stroke="#5E3D22" strokeWidth={1.8} />
+          <Path d="M5 12 C5 7 12 6 14 12 L14 20" fill="none" stroke="#5E3D22" strokeWidth={1.4} />
+        </Svg>
+        <Animated.View style={[{ position: 'absolute', left: size * 0.78, top: size * (unread ? 0.02 : 0.3), transformOrigin: 'left bottom' }, flagStyle]}>
+          <Svg width={size * 0.3} height={size * 0.36} viewBox="0 0 10 12">
+            <Rect x={0} y={0} width={1.6} height={12} fill="#5E3D22" />
+            <Path d="M1.6 0 L10 2.5 L1.6 5 Z" fill="#E8584A" stroke="#5E3D22" strokeWidth={0.6} />
+          </Svg>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
+  );
+});
 
 /** Paper lanterns around the spring; they glow in the evening. */
 const Lanterns = memo(function Lanterns({ k, glow }: { k: number; glow: boolean }) {

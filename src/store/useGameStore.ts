@@ -12,6 +12,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { clampToIsland } from '@/lib/islandGeometry';
 import { rollNewFriend } from '@/data/friends';
+import { nextPostcard } from '@/data/postcards';
 import { CHAPTERS, nextChapter, type StoryProgress } from '@/data/story';
 import { getItem } from '@/data/items';
 import { addDays, daysBetween, type DayKey, toDayKey, todayKey } from '@/lib/dates';
@@ -28,7 +29,7 @@ import {
   levelInfo,
   STOPWATCH_LIMIT_MIN,
 } from '@/lib/progress';
-import type { ActiveSession, FocusMode, FocusSession, Habit, PlacedItem, SessionReward, ToggleResult } from './types';
+import type { ActiveSession, FocusMode, FocusSession, Habit, Mail, PlacedItem, QuestionAnswer, SessionReward, ToggleResult } from './types';
 
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -57,6 +58,15 @@ type GameState = {
   recentLines: string[];
   /** Set when a Hot-Spring Day covered missed days overnight; Mochi mentions it once. */
   freezeNotice: number;
+  /** Postcards in the dock mailbox (text is frozen when it arrives). */
+  mail: Mail[];
+  lastMailDay: DayKey | null;
+  /** Answers to Mochi's daily question; he brings them up again later. */
+  answers: QuestionAnswer[];
+  /** Day the "while you were away" card was closed. */
+  diaryClosedDay: DayKey | null;
+  /** How many days you'd been away when you first opened the app today. */
+  awayToday: number;
   /** One-time "first win" moments already shown. */
   firsts: Record<string, boolean>;
 
@@ -110,6 +120,12 @@ type GameActions = {
   markGreeted: () => void;
   rememberLine: (id: string) => void;
   clearFreezeNotice: () => void;
+  /** If you did anything since the last postcard, one arrives (max one per day). */
+  deliverMail: () => Mail | null;
+  openMail: (id: string) => void;
+  answerQuestion: (qid: string, label: string) => void;
+  markCalledBack: (qid: string) => void;
+  closeDiary: () => void;
   markFirst: (key: string) => void;
   resetProgress: () => void;
 
@@ -153,6 +169,11 @@ const initialState = (): GameState => ({
   greetedDay: null,
   recentLines: [],
   freezeNotice: 0,
+  mail: [],
+  lastMailDay: null,
+  answers: [],
+  diaryClosedDay: null,
+  awayToday: 0,
   firsts: {},
   oranges: 60,
   xp: 0,
@@ -183,6 +204,7 @@ export function storyProgress(s: Pick<GameState, 'completions' | 'sessions' | 'i
     itemsOwned: Object.values(s.inventory).reduce((n, c) => n + c, 0),
     friends: Object.keys(s.friends).length,
     level: levelInfo(s.xp).level,
+    activeDays: activeDaySet(s.completions, s.sessions.filter((x) => x.completed).map((x) => x.day), []).size,
   };
 }
 
@@ -233,12 +255,52 @@ export const useGameStore = create<GameState & GameActions>()(
         const s = get();
         const today = todayKey();
         const away = s.lastSeenDay ? Math.max(0, daysBetween(s.lastSeenDay, today)) : 0;
-        if (s.lastSeenDay !== today) set({ lastSeenDay: today });
+        if (s.lastSeenDay !== today) set({ lastSeenDay: today, awayToday: away });
         return away;
       },
       markGreeted: () => set({ greetedDay: todayKey() }),
       rememberLine: (id) => set((s) => ({ recentLines: [...s.recentLines.filter((x) => x !== id), id].slice(-40) })),
       clearFreezeNotice: () => set({ freezeNotice: 0 }),
+
+      deliverMail: () => {
+        const s = get();
+        const today = todayKey();
+        if (s.lastMailDay === today) return null;
+        const focusDays = s.sessions.filter((x) => x.completed).map((x) => x.day);
+        const active = activeDaySet(s.completions, focusDays, []);
+        // something happened after the last postcard, and before today
+        const since = s.lastMailDay ?? '0000-00-00';
+        const earned = [...active].some((d) => d >= since && d < today);
+        if (!earned) return null;
+        const counts: Record<string, number> = {};
+        for (const ids of Object.values(s.completions)) for (const id of ids) counts[id] = (counts[id] ?? 0) + 1;
+        const topId = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+        const ctx = {
+          stage: s.storyStage,
+          friendIds: Object.keys(s.friends),
+          activeDays: active.size,
+          received: s.mail.map((m) => m.id),
+          userHabit: s.habits.find((h) => h.id === topId)?.name,
+        };
+        const card = nextPostcard(ctx);
+        if (!card) {
+          set({ lastMailDay: today });
+          return null;
+        }
+        const mail: Mail = { id: card.id, from: card.from, text: card.text(ctx), gift: card.gift, day: today, opened: false };
+        set({ mail: [...s.mail, mail], lastMailDay: today });
+        return mail;
+      },
+      openMail: (id) =>
+        set((s) => {
+          const m = s.mail.find((x) => x.id === id);
+          if (!m || m.opened) return s;
+          const inventory = m.gift ? { ...s.inventory, [m.gift]: (s.inventory[m.gift] ?? 0) + 1 } : s.inventory;
+          return { mail: s.mail.map((x) => (x.id === id ? { ...x, opened: true } : x)), inventory };
+        }),
+      answerQuestion: (qid, label) => set((s) => ({ answers: [...s.answers, { qid, label, day: todayKey(), calledBack: false }] })),
+      markCalledBack: (qid) => set((s) => ({ answers: s.answers.map((a) => (a.qid === qid ? { ...a, calledBack: true } : a)) })),
+      closeDiary: () => set({ diaryClosedDay: todayKey() }),
       completeChapter: () => {
         const s = get();
         const chapter = CHAPTERS.find((c) => c.n === s.pendingChapter);
@@ -376,7 +438,9 @@ export const useGameStore = create<GameState & GameActions>()(
 
         // only real focus (10+ min) attracts friends
         const counts = minutes >= MIN_FRIEND_MINUTES;
-        const guaranteed = counts && s.sessionsSinceFriend + 1 >= FRIEND_PITY;
+        // the story promises someone sees the steam: after chapter 3, the first 15+ min focus always brings a friend
+        const storyFriend = s.storyStage >= 3 && Object.keys(s.friends).length === 0 && minutes >= 15;
+        const guaranteed = counts && (storyFriend || s.sessionsSinceFriend + 1 >= FRIEND_PITY);
         const friend = counts && (guaranteed || Math.random() < friendChance(minutes)) ? rollNewFriend(Object.keys(s.friends)) : null;
 
         const before = levelInfo(s.xp).level;

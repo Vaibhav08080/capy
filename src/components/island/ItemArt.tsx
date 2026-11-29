@@ -20,6 +20,39 @@ export const ItemArt = memo(function ItemArt({ id, size, flipped }: { id: string
 
 function Drawing({ id }: { id: string }) {
   switch (id) {
+    // ── found objects (gifts from Mochi) ──
+    case 'flatrock':
+      return <Ellipse cx={32} cy={54} rx={20} ry={6} fill="#B9B2A8" {...s} />;
+    case 'shell':
+      return (
+        <G>
+          <Path d="M18 56 C18 36 46 36 46 56 Z" fill="#FFD9C9" {...s} />
+          <Path d="M32 56 L32 42 M25 56 L28 44 M39 56 L36 44" fill="none" {...s} strokeWidth={1.8} />
+        </G>
+      );
+    case 'seaglass':
+      return (
+        <G>
+          <Path d="M20 54 L26 42 L40 40 L46 50 L38 58 L24 58 Z" fill="#8FD6A0" fillOpacity={0.85} {...s} />
+          <Path d="M28 46 L34 45" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" />
+        </G>
+      );
+    case 'sock':
+      return <Path d="M26 22 L38 22 L38 44 C38 50 44 50 48 52 C52 54 50 60 44 60 L30 60 C26 60 26 56 26 52 Z" fill="#F0A6B5" {...s} />;
+    case 'crown':
+      return (
+        <G>
+          <Path d="M16 54 L20 36 L28 46 L32 32 L36 46 L44 36 L48 54 Z" fill="#9BD27F" {...s} />
+          <Circle cx={32} cy={30} r={3} fill="#FFD84D" {...s} strokeWidth={1.6} />
+        </G>
+      );
+    case 'bottle':
+      return (
+        <G>
+          <Path d="M22 50 C20 42 30 38 40 40 L46 36 L50 40 L46 44 C48 52 38 58 30 56 C26 55 23 53 22 50 Z" fill="#BFE8F2" fillOpacity={0.9} {...s} />
+          <Rect x={28} y={44} width={12} height={6} rx={1} fill="#FFF3D6" {...s} strokeWidth={1.4} />
+        </G>
+      );
     case 'palm':
       return (
         <G>

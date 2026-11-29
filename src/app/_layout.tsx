@@ -49,6 +49,7 @@ export default function RootLayout() {
         <Stack.Screen name="friend-reveal" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="decorate" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="story" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="postcard" options={{ animation: 'fade_from_bottom' }} />
         <Stack.Screen name="journey" options={{ animation: 'slide_from_left' }} />
         <Stack.Screen name="habit-editor" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>

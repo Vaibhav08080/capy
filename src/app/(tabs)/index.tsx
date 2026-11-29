@@ -4,6 +4,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,8 +19,14 @@ import { PushButton } from '@/components/PushButton';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { TopBar } from '@/components/TopBar';
 import { ProgressRing } from '@/components/ui';
-import { todayKey } from '@/lib/dates';
+import { addDays, todayKey } from '@/lib/dates';
 import { buildLineCtx, mochiSay, petLine } from '@/lib/mochiLines';
+import { ActionSheet } from '@/components/ActionSheet';
+import { diaryFor } from '@/data/diary';
+import { getFriend } from '@/data/friends';
+import { QUESTIONS, questionFor } from '@/data/questions';
+import { feedback } from '@/lib/feedback';
+import type { QuestionAnswer } from '@/store/types';
 import { mochiReact } from '@/store/mochiBus';
 import { describeRepeat, habitStreak } from '@/lib/progress';
 import { useHabitToggle } from '@/lib/useHabitToggle';
@@ -39,15 +46,40 @@ export default function IslandHome() {
   const skips = useGameStore((s) => s.skips);
   const hasHabits = useGameStore((s) => s.habits.length > 0);
   const petMochi = useGameStore((s) => s.petMochi);
+  const mail = useGameStore((s) => s.mail);
+  const unread = mail.filter((m) => !m.opened).length;
+  const answers = useGameStore((s) => s.answers);
+  const awayToday = useGameStore((s) => s.awayToday);
+  const diaryClosed = useGameStore((s) => s.diaryClosedDay === todayKey());
+  const [askOpen, setAskOpen] = useState(false);
   const stage = useGameStore((s) => s.storyStage);
   const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
   const next = nextChapter(stage);
+  const activeDays = progressNums.activeDays;
   const today = useDayHabits();
   const streaks = useStreaks();
   const toggle = useHabitToggle();
   const time = timeOfDay();
 
   const friendIds = useMemo(() => Object.keys(friends), [friends]);
+  const capyNameShort = useGameStore((s) => s.capyName);
+  const night = time !== 'day';
+  const answeredToday = answers.some((a) => a.day === todayKey());
+  const question = useMemo(
+    () => questionFor(Number(todayKey().replace(/-/g, '')), night, answers.map((a) => a.qid)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [night, answers.length],
+  );
+  const diary = useMemo(
+    () =>
+      diaryFor(todayKey(), {
+        stage,
+        friendNames: friendIds.map((id) => getFriend(id)?.name).filter((n): n is string => !!n),
+        daysAway: awayToday,
+        hasItems: placed.length > 0,
+      }),
+    [stage, friendIds, awayToday, placed.length],
+  );
   const allDone = today.total > 0 && today.doneCount === today.total;
   const mood: Mood = time === 'night' ? (allDone ? 'asleep' : 'sleepy') : allDone ? 'cozy' : stage === 0 ? 'thinking' : 'neutral';
 
@@ -108,10 +140,13 @@ export default function IslandHome() {
         sessions: s.sessions,
         today: todayKey(),
         petToday: s.lastPetDay === todayKey(),
+        unreadMail: s.mail.filter((m) => !m.opened).length,
+        callback: ripeCallback(s.answers),
       });
       const picked = mochiSay(ctx, s.recentLines);
       s.rememberLine(picked.id);
       if (picked.id.startsWith('freeze')) s.clearFreezeNotice();
+      if (picked.id === 'callback' && ctx.callback) s.markCalledBack(ctx.callback.qid);
       return picked.text;
     },
     [today, streaks],
@@ -121,6 +156,7 @@ export default function IslandHome() {
     useCallback(() => {
       const s = useGameStore.getState();
       const away = s.markSeen();
+      s.deliverMail(); // a postcard arrives the morning after any day you did something
       if (away > 0) awayRef.current = away;
       const firstHelloToday = s.greetedDay !== todayKey();
       if (firstHelloToday) s.markGreeted();
@@ -149,7 +185,7 @@ export default function IslandHome() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
       <View style={{ width, height: islandH }}>
-        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={onPet}>
+        <IslandScene width={width} placed={placed} friendIds={friendIds} mochiMood={mood} warmth={today.progress} time={time} stage={stage} onMochiPet={onPet} tally={activeDays} mailbox={mail.length === 0 ? 'none' : unread > 0 ? 'unread' : 'empty'} onMailbox={() => router.push(unread > 0 ? '/postcard' : '/journey')}>
           {line && <SpeechBubble text={line} left={width * 0.66} top={islandH * 0.27} maxWidth={width * 0.32} />}
         </IslandScene>
         <View style={[styles.topBar, { top: insets.top }]}>
@@ -158,7 +194,7 @@ export default function IslandHome() {
         {next && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/journey')} style={styles.chapter}>
             <AppText variant="caption" color={colors.orangeText}>
-              CHAPTER {next.n} · {next.title.toUpperCase()}
+              CH. {next.n} · {next.title.toUpperCase()}
             </AppText>
             <View style={styles.chapterRow}>
               <AppText variant="label" style={{ flexShrink: 1 }}>
@@ -176,6 +212,27 @@ export default function IslandHome() {
         </Pressable>
       </View>
 
+      <ActionSheet visible={askOpen} title={question.q} onClose={() => setAskOpen(false)}>
+        {question.answers.map((a) => (
+          <Pressable
+            key={a.label}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.answer, pressed && { backgroundColor: colors.creamMid }]}
+            onPress={() => {
+              useGameStore.getState().answerQuestion(question.id, a.label);
+              setAskOpen(false);
+              feedback.tap();
+              setTimeout(() => {
+                mochiReact('happy');
+                say(a.reply, 6000);
+              }, 350);
+            }}
+          >
+            <AppText>{a.label}</AppText>
+          </Pressable>
+        ))}
+      </ActionSheet>
+
       {/* Today sheet */}
       <View style={[styles.sheet, { width }]}>
         <View style={styles.sheetHeader}>
@@ -189,6 +246,44 @@ export default function IslandHome() {
             </View>
           )}
         </View>
+
+        {/* while you were away: what Mochi did (first open of the day) */}
+        {awayToday > 0 && !diaryClosed && (
+          <Animated.View entering={FadeInDown.duration(450)} style={styles.diary}>
+            <View style={styles.diaryHead}>
+              <AppText variant="caption" color={colors.orangeText}>
+                WHILE YOU WERE AWAY
+              </AppText>
+              <Pressable hitSlop={10} accessibilityLabel="Close" onPress={() => useGameStore.getState().closeDiary()}>
+                <MaterialCommunityIcons name="close" size={18} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            {diary.map((d, i) => (
+              <View key={i} style={styles.diaryRow}>
+                <AppText variant="caption" color={colors.textMuted} style={{ width: 64 }}>
+                  {d.when}
+                </AppText>
+                <AppText variant="bodySm" style={{ flex: 1 }}>
+                  {d.text}
+                </AppText>
+              </View>
+            ))}
+          </Animated.View>
+        )}
+
+        {/* one gentle question a day */}
+        {hasHabits && !answeredToday && (
+          <Pressable accessibilityRole="button" onPress={() => setAskOpen(true)} style={styles.ask}>
+            <Mochi size={40} mood="curious" still />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">{capyNameShort} wants to ask you something</AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                {question.night ? 'A little night question' : 'Just a small one'}
+              </AppText>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
+          </Pressable>
+        )}
 
         {!hasHabits ? (
           <Pressable style={styles.empty} onPress={() => router.push('/habit-editor')}>
@@ -238,14 +333,28 @@ export default function IslandHome() {
   );
 }
 
+/** An answer from 2+ days ago that Mochi hasn't brought up yet. */
+function ripeCallback(answers: QuestionAnswer[]): { qid: string; text: string } | undefined {
+  const cutoff = addDays(todayKey(), -2);
+  const a = answers.find((x) => !x.calledBack && x.day <= cutoff);
+  if (!a) return undefined;
+  const ans = QUESTIONS.find((q) => q.id === a.qid)?.answers.find((x) => x.label === a.label);
+  return ans ? { qid: a.qid, text: ans.later } : undefined;
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   topBar: { position: 'absolute', left: space.margin, right: space.margin },
+  diary: { marginBottom: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: '#FFF6E6', borderWidth: 1, borderColor: '#EED9B6', gap: 6 },
+  diaryHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  diaryRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md, padding: space.sm, paddingRight: space.md, borderRadius: radius.md, backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.border },
+  answer: { height: 52, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.sm },
   chapter: {
     position: 'absolute',
     left: space.margin,
     bottom: 40,
-    maxWidth: '58%',
+    maxWidth: '62%',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: radius.md,

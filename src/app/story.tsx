@@ -19,7 +19,10 @@ import { IslandScene, ISLAND_ASPECT, timeOfDay, type TimeOfDay } from '@/compone
 import type { Mood } from '@/components/mochi/Mochi';
 import { Particles } from '@/components/mochi/Particles';
 import { PushButton } from '@/components/PushButton';
+import { getFriend } from '@/data/friends';
 import { CHAPTERS } from '@/data/story';
+import { daysBetween, todayKey } from '@/lib/dates';
+import { activeDaySet } from '@/lib/progress';
 import { feedback } from '@/lib/feedback';
 import { playSound } from '@/lib/sound';
 import { mochiReact } from '@/store/mochiBus';
@@ -41,6 +44,31 @@ export default function StoryScreen() {
   const friendIds = useMemo(() => Object.keys(friends), [friends]);
 
   const replay = params.chapter != null;
+  const completions = useGameStore((s) => s.completions);
+  const sessions = useGameStore((s) => s.sessions);
+  const habits = useGameStore((s) => s.habits);
+  // newest friend (for chapter 4), "never missed a day" (chapter 5) and the festival recap (chapter 6)
+  const newestFriend = useMemo(() => {
+    const id = Object.entries(friends).sort((a, b) => String(b[1]).localeCompare(String(a[1])))[0]?.[0];
+    return (id && getFriend(id)?.name) || 'A friend';
+  }, [friends]);
+  const { perfect, recap } = useMemo(() => {
+    const active = [...activeDaySet(completions, sessions.filter((x) => x.completed).map((x) => x.day), [])].sort();
+    const first = active[0];
+    const span = first ? daysBetween(first, todayKey()) : 0;
+    const counts: Record<string, number> = {};
+    for (const ids of Object.values(completions)) for (const id of ids) counts[id] = (counts[id] ?? 0) + 1;
+    const [topId, topCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const minutes = sessions.reduce((n, x) => n + x.minutes, 0);
+    return {
+      perfect: span > 0 && active.filter((d) => d < todayKey()).length >= span,
+      recap: [
+        topId ? `You did ${habits.find((h) => h.id === topId)?.name ?? 'a habit'} ${topCount} times.` : null,
+        `You sat still for ${minutes} minutes. ${minutes > 600 ? 'Longer than I\'ve ever stayed awake.' : 'Very supportive stillness.'}`,
+        `You came back on ${active.length} different days. I have the post to prove it.`,
+      ].filter(Boolean) as string[],
+    };
+  }, [completions, sessions, habits]);
   const [n] = useState(() => (replay ? Number(params.chapter) : pending));
   const chapter = CHAPTERS.find((c) => c.n === n);
 
@@ -112,6 +140,7 @@ export default function StoryScreen() {
   };
 
   const current = chapter.beats[beat];
+  const lineFor = (b: (typeof chapter.beats)[number]) => (perfect && b.perfectText ? b.perfectText : b.text).replace('{friend}', newestFriend);
   const before = chapter.n - 1;
   const islandH = islandW / ISLAND_ASPECT;
 
@@ -141,7 +170,7 @@ export default function StoryScreen() {
           <AppText variant="caption" color={colors.textMuted}>
             {capyName.toUpperCase()}
           </AppText>
-          <Typewriter key={beat} text={current.text} skip={skipTyping} onDone={() => setTyping(false)} />
+          <Typewriter key={beat} text={lineFor(current)} skip={skipTyping} onDone={() => setTyping(false)} />
           <View style={styles.beatRow}>
             {chapter.beats.map((_, i) => (
               <View key={i} style={[styles.beatDot, i <= beat && { backgroundColor: colors.orange }]} />
@@ -157,6 +186,14 @@ export default function StoryScreen() {
           <AppText variant="headline" center>
             {chapter.reveal}
           </AppText>
+          {chapter.n === 6 &&
+            recap.map((r, i) => (
+              <Animated.View key={i} entering={FadeInDown.delay(400 + i * 500).duration(500)}>
+                <AppText variant="bodySm" center>
+                  {r}
+                </AppText>
+              </Animated.View>
+            ))}
           {!replay && (
             <AppText variant="title" color={colors.orangeText} center>
               +{chapter.reward} 🍊

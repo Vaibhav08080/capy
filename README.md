@@ -127,3 +127,11 @@ Un-ticking takes back exactly what that tick gave, so there's no orange farming.
 - One voice: toasts, celebrations, sheets, notifications and empty states all speak as Mochi (no XP/streak talk).
 - Friends have real names (Tanku, Professor Nib, Nemu, Auntie Yuzu, Hana, Kage, Mitten, Cosmo) and rotating lines; tap-to-meet reveal, no rarity labels; an unmet friend is never lost.
 - Default face is the half-lidded "unbothered" capybara look; Mochi sits deeper in the spring with wispy steam.
+
+## v4 phase 3 — the relationship layer
+
+- **While you were away** (`src/data/diary.ts`): first open of a day shows 1–3 things Mochi did (seeded by date, so it's "what really happened").
+- **Mailbox + postcards** (`src/data/postcards.ts`, `src/app/postcard.tsx`): a postcard arrives the morning after any day you did something. Special cards for moments (first day, 7/30 days, first friend, Nemu, Auntie Yuzu, the epilogue). Some carry **found objects** you can't buy (flat rock, shell, sea glass, sock, grass crown, message bottle). Album in Journey.
+- **One question a day** (`src/data/questions.ts`): tap answers; Mochi replies, then brings your answer up again 2+ days later.
+- **Tally post**: a wooden post by the palm gets a line for every day you show up.
+- **Story rewritten**: Cold Toes → Still Water → Driftwood (3 different days) → Someone Saw the Steam (first 15-min focus after ch.3 always brings a friend) → A Light for the Nights (7 days, kind branch if you missed days) → The Festival of Small Things (14 days + 3 friends, with a recap of *your* numbers) → epilogue postcard.

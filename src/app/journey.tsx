@@ -41,6 +41,7 @@ export default function Journey() {
   const ambient = useGameStore((s) => s.ambient);
   const reminderHour = useGameStore((s) => s.reminderHour);
   const stage = useGameStore((s) => s.storyStage);
+  const mail = useGameStore((s) => s.mail);
   const progressNums = useGameStore(useShallow((s) => storyProgress(s)));
   const chooseReminder = async (hour: number | null) => {
     if (hour !== null && !(await askPermission())) {
@@ -169,6 +170,34 @@ export default function Journey() {
             </Pressable>
           );
         })}
+      </View>
+
+      {/* postcards album */}
+      <SectionTitle right={<AppText variant="caption" color={colors.textSoft}>{mail.length}</AppText>}>Postcards</SectionTitle>
+      <View style={[styles.card, { paddingVertical: space.sm, marginBottom: space.lg }]}>
+        {mail.length === 0 ? (
+          <AppText variant="bodySm" color={colors.textMuted} style={{ paddingVertical: space.sm }}>
+            Nothing yet. Do one small thing today, and check the mailbox tomorrow morning.
+          </AppText>
+        ) : (
+          [...mail].reverse().map((m, i) => (
+            <Pressable
+              key={m.id}
+              onPress={() => router.push({ pathname: '/postcard', params: { id: m.id } })}
+              accessibilityRole="button"
+              style={[styles.habitRow, i < mail.length - 1 && styles.divider]}
+            >
+              <MaterialCommunityIcons name={m.opened ? 'email-open-outline' : 'email-outline'} size={22} color={m.opened ? colors.textMuted : colors.orangeText} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="label">From {m.from}</AppText>
+                <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+                  {m.text.split('\n').slice(-2, -1)[0] ?? m.text}
+                </AppText>
+              </View>
+              {m.gift && <MaterialCommunityIcons name="gift-outline" size={18} color={colors.orangeText} />}
+            </Pressable>
+          ))
+        )}
       </View>
 
       {/* friends */}

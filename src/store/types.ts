@@ -72,3 +72,8 @@ export type ToggleResult = {
   allDoneBonus: boolean;
   leveledUpTo: number | null;
 };
+
+// ───────────────────────── Relationship ─────────────────────────
+
+export type Mail = { id: string; from: string; text: string; gift?: string; day: DayKey; opened: boolean };
+export type QuestionAnswer = { qid: string; label: string; day: DayKey; calledBack: boolean };

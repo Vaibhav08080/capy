@@ -32,6 +32,9 @@ export type LineCtx = {
   yesterdayNote?: string; // a note you wrote after yesterday's focus
   lastIntention?: string; // what you focused on most recently (today)
   petToday: boolean;
+  unreadMail: number;
+  /** An answer to one of his questions, ready to be brought up again. */
+  callback?: { qid: string; text: string };
 };
 
 type Line = { id: string; say: (c: LineCtx) => string; when?: (c: LineCtx) => boolean };
@@ -52,6 +55,13 @@ const GROUPS: Group[] = [
     when: (c) => c.freezeNotice > 0,
     lines: [
       { id: 'freeze1', say: (c) => `You missed ${c.freezeNotice === 1 ? 'yesterday' : `${c.freezeNotice} days`}, so I kept the spring warm for you. That's what saved warm days are for.` },
+    ],
+  },
+  {
+    when: (c) => c.unreadMail > 0,
+    lines: [
+      { id: 'mail1', say: () => 'There\'s a postcard in the mailbox. I didn\'t read it. (I read it.)' },
+      { id: 'mail2', say: () => 'Mail! The little flag is up. I put it up myself. Go look.' },
     ],
   },
   {
@@ -102,6 +112,10 @@ const GROUPS: Group[] = [
     // he remembers what you told him
     when: (c) => !!c.yesterdayNote,
     lines: [{ id: 'note', say: (c) => `Yesterday you told me: "${c.yesterdayNote}". I've been thinking about it. Nice work.` }],
+  },
+  {
+    when: (c) => !!c.callback,
+    lines: [{ id: 'callback', say: (c) => c.callback!.text }],
   },
   {
     when: (c) => !c.hasHabits,
@@ -181,7 +195,7 @@ export function mochiSay(c: LineCtx, recent: string[] = []): { id: string; text:
     const ok = g.lines.filter((l) => (l.when ? l.when(c) : true));
     const fresh = ok.filter((l) => !recent.includes(l.id));
     // one-time-ish groups (welcome back, milestones, notes) are skipped once said
-    const isEveryday = g === GROUPS[GROUPS.length - 1] || g.when === cold || g.when === allDone;
+    const isEveryday = g === GROUPS[GROUPS.length - 1] || g.when === cold || g.when === allDone || g.lines[0]?.id === 'mail1' || g.lines[0]?.id === 'callback';
     if (fresh.length === 0 && !isEveryday) continue;
     const pool = fresh.length > 0 ? fresh : ok;
     if (pool.length === 0) continue;
@@ -221,6 +235,8 @@ export function buildLineCtx(input: {
   sessions: { day: DayKey; completed: boolean; note?: string; intention: string }[];
   today: DayKey;
   petToday: boolean;
+  unreadMail: number;
+  callback?: { qid: string; text: string };
 }): LineCtx {
   const yesterday = addDays(input.today, -1);
   const noteSession = [...input.sessions].reverse().find((s) => s.day === yesterday && s.note && s.note.trim());
@@ -243,5 +259,7 @@ export function buildLineCtx(input: {
     yesterdayNote: noteSession?.note ? shorten(noteSession.note.trim()) : undefined,
     lastIntention: todayFocus ? shorten(todayFocus.intention.trim()) : undefined,
     petToday: input.petToday,
+    unreadMail: input.unreadMail,
+    callback: input.callback,
   };
 }

@@ -37,6 +37,28 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'hut', name: 'Beach hut', category: 'landmarks', price: 650, minLevel: 8 },
 ];
 
+/**
+ * Found objects: never sold. Mochi finds them on the beach and sends them in a postcard.
+ * They live in your bag like any decoration.
+ */
+export type FoundItem = { id: string; name: string; note: string };
+export const FOUND_ITEMS: FoundItem[] = [
+  { id: 'flatrock', name: 'Very flat rock', note: 'Mochi tried to skip it. It did not skip. He gave it to you instead.' },
+  { id: 'shell', name: 'Ear-shaped shell', note: 'Mochi told it a secret. It kept it.' },
+  { id: 'seaglass', name: 'Green sea glass', note: 'The sea made it smooth. It took a very long time. Like habits.' },
+  { id: 'sock', name: 'One sock', note: 'Somewhere out there, someone has the other one.' },
+  { id: 'crown', name: 'Grass crown', note: 'Made by Mochi, for showing up 30 times. Slightly chewed.' },
+  { id: 'bottle', name: 'Message bottle', note: 'The note inside just says "hi". Perfect.' },
+];
+
 export function getItem(id: string): ShopItem | undefined {
-  return SHOP_ITEMS.find((i) => i.id === id);
+  const shop = SHOP_ITEMS.find((i) => i.id === id);
+  if (shop) return shop;
+  const found = FOUND_ITEMS.find((i) => i.id === id);
+  // found objects behave like free decorations that can't be bought
+  return found ? { id: found.id, name: found.name, category: 'nature', price: 0, minLevel: 1 } : undefined;
+}
+
+export function getFound(id: string) {
+  return FOUND_ITEMS.find((i) => i.id === id);
 }
