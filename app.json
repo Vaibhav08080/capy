@@ -23,7 +23,8 @@
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE",
-        "android.permission.RECEIVE_BOOT_COMPLETED"
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -60,7 +61,7 @@
           "widgets": [
             {
               "name": "CapyToday",
-              "label": "Capy \u00b7 Today",
+              "label": "Capy · Today",
               "description": "Mochi and today's small things",
               "minWidth": "250dp",
               "minHeight": "110dp",
@@ -90,6 +91,17 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4d5f006a-fc4c-42c9-a2fb-6b49a250c64b"
+      }
+    },
+    "owner": "thelordvaibhav"
   }
 }
